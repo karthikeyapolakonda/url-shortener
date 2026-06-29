@@ -1,0 +1,81 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #191816;
+  color: #ede6d6;
+}
+
+/* Focus rings stay visible everywhere — keyboard users get the same care
+   as mouse users. */
+:focus-visible {
+  outline: 2px solid #3d8a8d;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* --- Ticket stub signature element ---
+   A perforated divider: two rows of punched-out circles, top and bottom,
+   plus a dashed seam in between — like the tear-line on a real ticket. */
+.ticket-perforation {
+  position: relative;
+  width: 1px;
+  align-self: stretch;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 5px,
+    #191816 5px,
+    #191816 11px
+  );
+  background-size: 1px 12px;
+  background-repeat: repeat-y;
+}
+
+.ticket-notch {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #191816;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ticket-notch-top {
+  top: -9px;
+}
+
+.ticket-notch-bottom {
+  bottom: -9px;
+}
+
+@keyframes ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ticket-enter {
+  animation: ticket-in 280ms ease-out;
+}
