@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   },
   description:
     "A production-grade URL shortener dashboard with authenticated links, analytics, and backend health checks.",
+  icons: {
+  icon: "/icon.png",
+},
 };
 
 export const viewport: Viewport = {
