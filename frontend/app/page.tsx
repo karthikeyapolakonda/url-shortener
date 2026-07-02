@@ -100,7 +100,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="relative flex min-h-[88vh] items-center px-4 pb-16 pt-28 sm:px-6">
+      <section className="relative flex min-h-[82vh] items-center px-4 pb-12 pt-24 sm:px-6">
         <Image
           src="/hero-dashboard.png"
           alt=""
@@ -110,7 +110,7 @@ export default function HomePage() {
           className="absolute inset-0 object-cover object-center opacity-55"
         />
         <div className="hero-vignette absolute inset-0" />
-        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
+        <div className="relative mx-auto flex max-w-5xl justify-center">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -150,8 +150,6 @@ export default function HomePage() {
               ))}
             </div>
           </motion.div>
-
-          <div className="hidden lg:block" aria-hidden="true" />
         </div>
       </section>
 
@@ -169,7 +167,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="px-4 py-16 sm:px-6">
+      <section className="px-4 py-14 sm:px-6">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-2xl">
             <p className="text-sm font-medium text-[var(--accent)]">Architecture</p>
@@ -191,7 +189,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-y border-[var(--border)] bg-[var(--surface)] px-4 py-16 backdrop-blur-xl sm:px-6">
+      <section className="border-y border-[var(--border)] bg-[var(--surface)] px-4 py-14 backdrop-blur-xl sm:px-6">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1fr] lg:items-start">
           <div>
             <p className="text-sm font-medium text-[var(--accent)]">Backend contract</p>
@@ -215,7 +213,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="px-4 pb-16 sm:px-6">
+      <section className="px-4 py-14 sm:px-6">
         <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
             <Copy className="mb-4 h-5 w-5 text-[var(--blue)]" aria-hidden />
@@ -240,6 +238,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <footer className="border-t border-[var(--border)] py-6 text-center text-sm text-[var(--muted-foreground)]">
+        © {new Date().getFullYear()} Stub. Built with Next.js & FastAPI.
+      </footer>
     </main>
   );
 }
