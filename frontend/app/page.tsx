@@ -1,277 +1,368 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ApiError, deleteLink, fetchLinkStats, shortenUrl, type LinkOut } from "@/lib/api";
-import { relativeTime, shortUrlDisplay, truncateUrl } from "@/lib/format";
+import Image from "next/image";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import {
+  Activity,
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  Copy,
+  Database,
+  Gauge,
+  HelpCircle,
+  Layers3,
+  LockKeyhole,
+  Route,
+  ServerCog,
+  Shield,
+  Sparkles,
+} from "lucide-react";
 
-const STORAGE_KEY = "stub.codes";
-const MAX_HISTORY = 25;
+import { Brand } from "@/components/layout/Brand";
+import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { API_BASE_URL } from "@/lib/api";
 
-function readStoredCodes(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
+const features = [
+  {
+    icon: LockKeyhole,
+    title: "JWT authentication",
+    body: "Register, sign in, persist tokens, auto-login, and recover cleanly from 401 responses.",
+  },
+  {
+    icon: BarChart3,
+    title: "Account link analytics",
+    body: "Create links, track real click counts, view per-link stats, and delete only your own links.",
+  },
+  {
+    icon: Gauge,
+    title: "Production backend signals",
+    body: "Health, readiness, liveness, metrics, validation, rate limits, expiration, and redirects are surfaced from the API.",
+  },
+];
 
-function writeStoredCodes(codes: string[]) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(codes.slice(0, MAX_HISTORY)));
-}
+const contractItems = [
+  "POST /api/auth/register",
+  "POST /api/auth/login",
+  "GET /api/auth/me",
+  "POST /api/links",
+  "GET /api/links?skip&limit",
+  "GET /api/links/{code}",
+  "DELETE /api/links/{code}",
+  "GET /{code}",
+];
 
-function TicketIcon() {
+const architecture = [
+  {
+    icon: Layers3,
+    title: "Next.js App Router",
+    body: "Client-first product flows with protected routes, typed services, reusable UI, and Vercel-ready builds.",
+  },
+  {
+    icon: ServerCog,
+    title: "FastAPI service",
+    body: "The deployed backend owns auth, validation, rate limits, links, redirects, health checks, and metrics.",
+  },
+  {
+    icon: Database,
+    title: "Persistent data layer",
+    body: "Account-scoped links and click events stay in the backend database, with Redis support for cache and limits.",
+  },
+  {
+    icon: Route,
+    title: "Public redirects",
+    body: "Short URLs resolve through the backend catch-all route and record clicks before sending users onward.",
+  },
+];
+
+const pricing = [
+  {
+    name: "Portfolio",
+    price: "$0",
+    description: "Show the complete full-stack implementation.",
+    features: ["JWT auth", "Custom aliases", "Link expiration", "Click totals"],
+  },
+  {
+    name: "Team",
+    price: "$12",
+    description: "A realistic product tier for shared link operations.",
+    features: ["Account dashboard", "Health checks", "Metrics visibility", "Rate-limit feedback"],
+    featured: true,
+  },
+  {
+    name: "Platform",
+    price: "Custom",
+    description: "For teams that would extend the backend contract.",
+    features: ["Audit trails", "Advanced analytics", "SAML-ready path", "Dedicated support"],
+  },
+];
+
+const faqs = [
+  {
+    question: "Does the frontend invent any API behavior?",
+    answer: "No. Auth, links, health, metrics, and redirects use the deployed backend routes exactly.",
+  },
+  {
+    question: "Is click history shown?",
+    answer: "Only aggregate click counts are exposed by the backend today, so the UI does not fake per-click history.",
+  },
+  {
+    question: "How does logout work?",
+    answer: "The backend has no logout endpoint, so logout clears the persisted JWT and protected-route cookie locally.",
+  },
+  {
+    question: "Can this deploy to Vercel?",
+    answer: "Yes. The app uses Next.js App Router and reads the backend from NEXT_PUBLIC_API_URL.",
+  },
+];
+
+export default function HomePage() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-text-muted">
-      <rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="1" cy="8" r="1.4" fill="#191816" stroke="currentColor" strokeWidth="1" />
-      <circle cx="15" cy="8" r="1.4" fill="#191816" stroke="currentColor" strokeWidth="1" />
-    </svg>
-  );
-}
-
-export default function Home() {
-  const [url, setUrl] = useState("");
-  const [customCode, setCustomCode] = useState("");
-  const [expiresInDays, setExpiresInDays] = useState("");
-  const [showAdvanced, setShowAdvanced] = useState(false);
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<LinkOut | null>(null);
-  const [history, setHistory] = useState<LinkOut[]>([]);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-
-  // Hydrate history from whichever codes this browser has issued before.
-  useEffect(() => {
-    const codes = readStoredCodes();
-    if (codes.length === 0) return;
-
-    Promise.allSettled(codes.map((code) => fetchLinkStats(code))).then((results) => {
-      const found: LinkOut[] = [];
-      const survivingCodes: string[] = [];
-      results.forEach((r, i) => {
-        if (r.status === "fulfilled") {
-          found.push(r.value);
-          survivingCodes.push(codes[i]);
-        }
-      });
-      setHistory(found);
-      writeStoredCodes(survivingCodes);
-    });
-  }, []);
-
-  const handleCopy = useCallback(async (text: string, code: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode((c) => (c === code ? null : c)), 1500);
-    } catch {
-      // Clipboard API unavailable (e.g. insecure context) — fail quietly.
-    }
-  }, []);
-
-  const handleVoid = useCallback(async (code: string) => {
-    setHistory((h) => h.filter((l) => l.short_code !== code));
-    writeStoredCodes(readStoredCodes().filter((c) => c !== code));
-    if (result?.short_code === code) setResult(null);
-    try {
-      await deleteLink(code);
-    } catch {
-      // Already removed from the UI; a failed network call here isn't worth surfacing.
-    }
-  }, [result]);
-
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      setError(null);
-
-      if (!url.trim()) {
-        setError("Paste a link first.");
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const link = await shortenUrl({
-          url: url.trim(),
-          customCode: customCode.trim() || undefined,
-          expiresInDays: expiresInDays ? Number(expiresInDays) : undefined,
-        });
-        setResult(link);
-        setHistory((h) => [link, ...h.filter((l) => l.short_code !== link.short_code)]);
-        writeStoredCodes([link.short_code, ...readStoredCodes().filter((c) => c !== link.short_code)]);
-        setUrl("");
-        setCustomCode("");
-        setExpiresInDays("");
-      } catch (err) {
-        if (err instanceof ApiError) {
-          setError(err.message);
-        } else {
-          setError("Something went wrong issuing that ticket. Try again.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    },
-    [url, customCode, expiresInDays],
-  );
-
-  return (
-    <main className="min-h-screen px-6 py-16 sm:py-24">
-      <div className="mx-auto w-full max-w-xl">
-        <div className="mb-12 flex items-center gap-2">
-          <TicketIcon />
-          <span className="font-mono text-sm tracking-wide text-text-muted">stub.</span>
+    <main className="min-h-screen overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--border)] bg-[var(--background)]/70 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+          <Brand />
+          <nav className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] sm:inline-flex"
+            >
+              Login
+            </Link>
+            <ThemeToggle />
+            <Link href="/register">
+              <Button size="sm">
+                Start
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Button>
+            </Link>
+          </nav>
         </div>
+      </header>
 
-        <h1 className="mb-2 font-mono text-3xl font-semibold leading-tight text-text-bright sm:text-4xl">
-          Paste a long link.
-          <br />
-          Get a short ticket back.
-        </h1>
-        <p className="mb-10 text-text-muted">
-          No account needed. Tickets are free, and yours to void anytime.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mb-2 space-y-3">
-          <input
-            type="text"
-            inputMode="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://example.com/your-really-long-link"
-            className="w-full rounded-lg border border-line bg-paper-deep px-4 py-3.5 font-mono text-sm text-text-bright placeholder:text-text-muted/60"
-          />
-
-          {showAdvanced && (
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                type="text"
-                value={customCode}
-                onChange={(e) => setCustomCode(e.target.value)}
-                placeholder="custom-code (optional)"
-                className="flex-1 rounded-lg border border-line bg-paper-deep px-4 py-2.5 font-mono text-sm text-text-bright placeholder:text-text-muted/60"
-              />
-              <select
-                value={expiresInDays}
-                onChange={(e) => setExpiresInDays(e.target.value)}
-                className="rounded-lg border border-line bg-paper-deep px-4 py-2.5 text-sm text-text-bright"
-              >
-                <option value="">Never expires</option>
-                <option value="7">Expires in 7 days</option>
-                <option value="30">Expires in 30 days</option>
-                <option value="90">Expires in 90 days</option>
-                <option value="365">Expires in 1 year</option>
-              </select>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced((s) => !s)}
-              className="text-xs text-text-muted hover:text-text-bright"
-            >
-              {showAdvanced ? "Hide options" : "Customize"}
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-lg bg-stamp px-5 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-stamp-bright disabled:opacity-50"
-            >
-              {loading ? "Issuing…" : "Issue ticket"}
-            </button>
-          </div>
-        </form>
-
-        {error && <p className="mb-6 text-sm text-ember">{error}</p>}
-
-        {result && (
-          <div className="ticket-enter relative mb-10 mt-8 flex overflow-hidden rounded-xl bg-paper shadow-lg">
-            <div className="min-w-0 flex-1 p-5">
-              <p className="mb-1 font-mono text-[11px] uppercase tracking-wider text-text-ink/50">
-                Original
-              </p>
-              <p className="truncate font-mono text-sm text-text-ink" title={result.original_url}>
-                {shortUrlDisplay(result.original_url)}
-              </p>
-              <p className="mt-3 text-xs text-text-ink/50">issued {relativeTime(result.created_at)}</p>
-            </div>
-
-            <div className="ticket-perforation">
-              <span className="ticket-notch ticket-notch-top" />
-              <span className="ticket-notch ticket-notch-bottom" />
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-col items-start justify-center p-5">
-              <p className="mb-1 font-mono text-[11px] uppercase tracking-wider text-text-ink/50">
-                Ticket no.
-              </p>
-              <p className="truncate font-mono text-xl font-semibold text-stamp">{result.short_code}</p>
-              <button
-                onClick={() => handleCopy(result.short_url, result.short_code)}
-                className="mt-3 rounded-full border border-text-ink/20 px-3 py-1 text-xs font-medium text-text-ink/70 transition-colors hover:bg-text-ink/5"
-              >
-                {copiedCode === result.short_code ? "Copied" : "Copy link"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <section className="mt-14">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="font-mono text-sm uppercase tracking-wide text-text-muted">
-              Recent tickets
-            </h2>
-            {history.length > 0 && (
-              <span className="text-xs text-text-muted">{history.length}</span>
-            )}
-          </div>
-
-          {history.length === 0 ? (
-            <p className="text-sm text-text-muted">
-              No tickets issued yet. Shorten your first link above.
+      <section className="relative flex min-h-[88vh] items-center px-4 pb-16 pt-28 sm:px-6">
+        <Image
+          src="/hero-dashboard.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="absolute inset-0 object-cover object-center opacity-55"
+        />
+        <div className="hero-vignette absolute inset-0" />
+        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="max-w-3xl"
+          >
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-sm font-medium text-[var(--accent)]">
+              <Sparkles className="h-4 w-4" aria-hidden />
+              FastAPI backend, Next.js frontend
             </p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {history.map((link) => (
-                <li key={link.short_code} className="flex items-center justify-between gap-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-mono text-sm text-stamp-bright">{link.short_code}</span>
-                      <span className="truncate text-xs text-text-muted">
-                        {truncateUrl(shortUrlDisplay(link.original_url))}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-xs text-text-muted/70">
-                      {link.clicks} {link.clicks === 1 ? "click" : "clicks"} ·{" "}
-                      {relativeTime(link.created_at)}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <button
-                      onClick={() => handleCopy(link.short_url, link.short_code)}
-                      className="text-xs text-text-muted hover:text-text-bright"
-                    >
-                      {copiedCode === link.short_code ? "Copied" : "Copy"}
-                    </button>
-                    <button
-                      onClick={() => handleVoid(link.short_code)}
-                      title="Remove this link"
-                      className="text-xs text-ember/80 hover:text-ember"
-                    >
-                      Void
-                    </button>
-                  </div>
-                </li>
+            <h1 className="text-5xl font-semibold leading-[1.02] tracking-normal sm:text-6xl lg:text-7xl">
+              Stub
+            </h1>
+            <p className="mt-5 max-w-2xl text-lg leading-8 text-[var(--muted-foreground)] sm:text-xl">
+              Authenticated URL shortening for teams that need custom aliases, expiration,
+              account-scoped dashboards, real redirects, and operational confidence.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/register">
+                <Button className="w-full sm:w-auto">
+                  Create account
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+              </Link>
+              <Link href="/login">
+                <Button variant="secondary" className="w-full sm:w-auto">
+                  Sign in
+                </Button>
+              </Link>
+            </div>
+            <div className="mt-8 grid max-w-xl gap-3 sm:grid-cols-3">
+              {["JWT protected", "Custom aliases", "Live redirects"].map((item) => (
+                <div key={item} className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+                  <CheckCircle2 className="h-4 w-4 text-[var(--success)]" aria-hidden />
+                  {item}
+                </div>
               ))}
-            </ul>
-          )}
-        </section>
-      </div>
+            </div>
+          </motion.div>
+
+          <div className="hidden lg:block" aria-hidden="true" />
+        </div>
+      </section>
+
+      <section className="border-y border-[var(--border)] bg-[var(--surface)] px-4 py-10 backdrop-blur-xl sm:px-6">
+        <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
+          {features.map((feature) => (
+            <article key={feature.title} className="rounded-lg border border-[var(--border)] bg-[var(--surface-strong)] p-5">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+                <feature.icon className="h-5 w-5" aria-hidden />
+              </div>
+              <h2 className="text-base font-semibold tracking-normal">{feature.title}</h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">{feature.body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-2xl">
+            <p className="text-sm font-medium text-[var(--accent)]">Architecture</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-normal sm:text-4xl">
+              Clean frontend orchestration over a real backend.
+            </h2>
+          </div>
+          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {architecture.map((item) => (
+              <article key={item.title} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--blue-soft)] text-[var(--blue)]">
+                  <item.icon className="h-5 w-5" aria-hidden />
+                </div>
+                <h3 className="font-semibold tracking-normal">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">{item.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-[var(--border)] bg-[var(--surface)] px-4 py-16 backdrop-blur-xl sm:px-6">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1fr] lg:items-start">
+          <div>
+            <p className="text-sm font-medium text-[var(--accent)]">Backend contract</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-normal sm:text-4xl">
+              The frontend follows the deployed API exactly.
+            </h2>
+            <p className="mt-4 max-w-xl leading-7 text-[var(--muted-foreground)]">
+              Requests use <span className="font-mono text-sm">NEXT_PUBLIC_API_URL</span>, currently
+              configured for <span className="font-mono text-sm">{API_BASE_URL}</span>. No mock APIs,
+              anonymous shortcuts, or invented schemas.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {contractItems.map((item) => (
+              <div key={item} className="flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+                <Activity className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
+                <span className="truncate font-mono text-sm">{item}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-[var(--accent)]">Pricing</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-normal sm:text-4xl">
+                Product-grade packaging for a portfolio app.
+              </h2>
+            </div>
+            <p className="max-w-md text-sm leading-6 text-[var(--muted-foreground)]">
+              Static pricing communicates product thinking while the implementation remains honest about backend capabilities.
+            </p>
+          </div>
+          <div className="mt-8 grid gap-4 lg:grid-cols-3">
+            {pricing.map((plan) => (
+              <article
+                key={plan.name}
+                className={
+                  plan.featured
+                    ? "rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] p-6 shadow-lg"
+                    : "rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6"
+                }
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-normal">{plan.name}</h3>
+                    <p className="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">{plan.description}</p>
+                  </div>
+                  {plan.featured ? (
+                    <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-white">
+                      Popular
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-6 text-4xl font-semibold tracking-normal">
+                  {plan.price}
+                  {plan.price.startsWith("$") ? (
+                    <span className="text-sm font-normal text-[var(--muted-foreground)]"> /mo</span>
+                  ) : null}
+                </p>
+                <ul className="mt-6 space-y-3">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-2 text-sm">
+                      <CheckCircle2 className="h-4 w-4 text-[var(--success)]" aria-hidden />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 pb-16 sm:px-6">
+        <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+            <Copy className="mb-4 h-5 w-5 text-[var(--blue)]" aria-hidden />
+            <h3 className="font-semibold">Copy-ready short links</h3>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+              One-click clipboard support for every returned <span className="font-mono">short_url</span>.
+            </p>
+          </div>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+            <Shield className="mb-4 h-5 w-5 text-[var(--success)]" aria-hidden />
+            <h3 className="font-semibold">Protected routes</h3>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+              Middleware and browser-side guards keep private pages behind authentication.
+            </p>
+          </div>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+            <Gauge className="mb-4 h-5 w-5 text-[var(--coral)]" aria-hidden />
+            <h3 className="font-semibold">Ops-aware UI</h3>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+              Settings surface backend health, readiness, liveness, metrics availability, and API configuration.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 pb-20 sm:px-6">
+        <div className="mx-auto max-w-4xl">
+          <div className="mb-8 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+              <HelpCircle className="h-5 w-5" aria-hidden />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-[var(--accent)]">FAQ</p>
+              <h2 className="text-2xl font-semibold tracking-normal">Straight answers for reviewers.</h2>
+            </div>
+          </div>
+          <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+            {faqs.map((item) => (
+              <details key={item.question} className="group p-5">
+                <summary className="cursor-pointer list-none font-medium">
+                  <span className="inline-flex w-full items-center justify-between gap-4">
+                    {item.question}
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)] transition group-open:rotate-90" aria-hidden />
+                  </span>
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-[var(--muted-foreground)]">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

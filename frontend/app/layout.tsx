@@ -1,9 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+
+import { Providers } from "@/app/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "stub — short links",
-  description: "Paste a long link. Get a short ticket back.",
+  title: {
+    default: "Stub | Authenticated URL shortener",
+    template: "%s | Stub",
+  },
+  description:
+    "A production-grade URL shortener dashboard with authenticated links, analytics, and backend health checks.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({
@@ -12,8 +24,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

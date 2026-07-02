@@ -1,23 +1,133 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html {
+:root {
+  color-scheme: light;
+  --background: #f7f7f3;
+  --background-elevated: #ffffff;
+  --foreground: #171717;
+  --muted-foreground: #6b6f76;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --surface-hover: rgba(17, 24, 39, 0.055);
+  --border: rgba(23, 23, 23, 0.12);
+  --border-strong: rgba(23, 23, 23, 0.2);
+  --accent: #087f8c;
+  --accent-strong: #06636d;
+  --accent-soft: rgba(8, 127, 140, 0.12);
+  --accent-ring: rgba(8, 127, 140, 0.18);
+  --accent-border: rgba(8, 127, 140, 0.22);
+  --success: #16784c;
+  --success-soft: rgba(22, 120, 76, 0.12);
+  --success-border: rgba(22, 120, 76, 0.2);
+  --warning: #9a5b00;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(154, 91, 0, 0.22);
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.1);
+  --danger-hover: rgba(180, 35, 24, 0.16);
+  --danger-border: rgba(180, 35, 24, 0.2);
+  --danger-ring: rgba(180, 35, 24, 0.18);
+  --blue: #2563eb;
+  --blue-soft: rgba(37, 99, 235, 0.12);
+  --coral: #d95f43;
+  --skeleton: rgba(23, 23, 23, 0.08);
+  --shadow-lg: 0 24px 80px rgba(17, 24, 39, 0.14);
+  --shadow-md: 0 12px 36px rgba(17, 24, 39, 0.1);
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
+  --background: #101111;
+  --background-elevated: #161817;
+  --foreground: #f4f1ea;
+  --muted-foreground: #a5a19a;
+  --surface: rgba(28, 30, 29, 0.72);
+  --surface-strong: rgba(28, 30, 29, 0.94);
+  --surface-hover: rgba(255, 255, 255, 0.07);
+  --border: rgba(244, 241, 234, 0.13);
+  --border-strong: rgba(244, 241, 234, 0.22);
+  --accent: #21a5a5;
+  --accent-strong: #29bfc0;
+  --accent-soft: rgba(33, 165, 165, 0.13);
+  --accent-ring: rgba(33, 165, 165, 0.18);
+  --accent-border: rgba(33, 165, 165, 0.26);
+  --success: #4fc38a;
+  --success-soft: rgba(79, 195, 138, 0.13);
+  --success-border: rgba(79, 195, 138, 0.24);
+  --warning: #f6b34b;
+  --warning-soft: rgba(246, 179, 75, 0.14);
+  --warning-border: rgba(246, 179, 75, 0.24);
+  --danger: #ff7b72;
+  --danger-soft: rgba(255, 123, 114, 0.12);
+  --danger-hover: rgba(255, 123, 114, 0.18);
+  --danger-border: rgba(255, 123, 114, 0.24);
+  --danger-ring: rgba(255, 123, 114, 0.2);
+  --blue: #78a7ff;
+  --blue-soft: rgba(120, 167, 255, 0.14);
+  --coral: #ff9a7a;
+  --skeleton: rgba(244, 241, 234, 0.08);
+  --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 12px 36px rgba(0, 0, 0, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--background);
 }
 
 body {
-  background-color: #191816;
-  color: #ede6d6;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 127, 140, 0.09), transparent 24rem),
+    var(--background);
+  color: var(--foreground);
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Focus rings stay visible everywhere — keyboard users get the same care
-   as mouse users. */
+button,
+input,
+select {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
 :focus-visible {
-  outline: 2px solid #3d8a8d;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.glass-panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(18px);
+}
+
+.hero-vignette {
+  background:
+    linear-gradient(90deg, var(--background) 0%, rgba(16, 17, 17, 0.78) 38%, rgba(16, 17, 17, 0.2) 100%),
+    linear-gradient(180deg, transparent 0%, var(--background) 100%);
+}
+
+:root[data-theme="light"] .hero-vignette {
+  background:
+    linear-gradient(90deg, #f7f7f3 0%, rgba(247, 247, 243, 0.8) 38%, rgba(247, 247, 243, 0.24) 100%),
+    linear-gradient(180deg, transparent 0%, #f7f7f3 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -25,57 +135,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
   }
-}
-
-/* --- Ticket stub signature element ---
-   A perforated divider: two rows of punched-out circles, top and bottom,
-   plus a dashed seam in between — like the tear-line on a real ticket. */
-.ticket-perforation {
-  position: relative;
-  width: 1px;
-  align-self: stretch;
-  background-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 5px,
-    #191816 5px,
-    #191816 11px
-  );
-  background-size: 1px 12px;
-  background-repeat: repeat-y;
-}
-
-.ticket-notch {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #191816;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.ticket-notch-top {
-  top: -9px;
-}
-
-.ticket-notch-bottom {
-  bottom: -9px;
-}
-
-@keyframes ticket-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.ticket-enter {
-  animation: ticket-in 280ms ease-out;
 }

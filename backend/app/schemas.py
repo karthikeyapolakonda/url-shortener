@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import AnyHttpUrl, BaseModel, EmailStr, Field, field_validator
 
