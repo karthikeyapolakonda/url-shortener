@@ -11,7 +11,6 @@ import {
   Copy,
   Database,
   Gauge,
-  HelpCircle,
   Layers3,
   LockKeyhole,
   Route,
@@ -77,47 +76,6 @@ const architecture = [
   },
 ];
 
-const pricing = [
-  {
-    name: "Portfolio",
-    price: "$0",
-    description: "Show the complete full-stack implementation.",
-    features: ["JWT auth", "Custom aliases", "Link expiration", "Click totals"],
-  },
-  {
-    name: "Team",
-    price: "$12",
-    description: "A realistic product tier for shared link operations.",
-    features: ["Account dashboard", "Health checks", "Metrics visibility", "Rate-limit feedback"],
-    featured: true,
-  },
-  {
-    name: "Platform",
-    price: "Custom",
-    description: "For teams that would extend the backend contract.",
-    features: ["Audit trails", "Advanced analytics", "SAML-ready path", "Dedicated support"],
-  },
-];
-
-const faqs = [
-  {
-    question: "Does the frontend invent any API behavior?",
-    answer: "No. Auth, links, health, metrics, and redirects use the deployed backend routes exactly.",
-  },
-  {
-    question: "Is click history shown?",
-    answer: "Only aggregate click counts are exposed by the backend today, so the UI does not fake per-click history.",
-  },
-  {
-    question: "How does logout work?",
-    answer: "The backend has no logout endpoint, so logout clears the persisted JWT and protected-route cookie locally.",
-  },
-  {
-    question: "Can this deploy to Vercel?",
-    answer: "Yes. The app uses Next.js App Router and reads the backend from NEXT_PUBLIC_API_URL.",
-  },
-];
-
 export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
@@ -134,7 +92,7 @@ export default function HomePage() {
             <ThemeToggle />
             <Link href="/register">
               <Button size="sm">
-                Start
+                Get Started
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Button>
             </Link>
@@ -173,7 +131,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/register">
                 <Button className="w-full sm:w-auto">
-                  Create account
+                  Get Started
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Button>
               </Link>
@@ -257,60 +215,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="px-4 py-16 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-[var(--accent)]">Pricing</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-normal sm:text-4xl">
-                Product-grade packaging for a portfolio app.
-              </h2>
-            </div>
-            <p className="max-w-md text-sm leading-6 text-[var(--muted-foreground)]">
-              Static pricing communicates product thinking while the implementation remains honest about backend capabilities.
-            </p>
-          </div>
-          <div className="mt-8 grid gap-4 lg:grid-cols-3">
-            {pricing.map((plan) => (
-              <article
-                key={plan.name}
-                className={
-                  plan.featured
-                    ? "rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] p-6 shadow-lg"
-                    : "rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6"
-                }
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-semibold tracking-normal">{plan.name}</h3>
-                    <p className="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">{plan.description}</p>
-                  </div>
-                  {plan.featured ? (
-                    <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-white">
-                      Popular
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-6 text-4xl font-semibold tracking-normal">
-                  {plan.price}
-                  {plan.price.startsWith("$") ? (
-                    <span className="text-sm font-normal text-[var(--muted-foreground)]"> /mo</span>
-                  ) : null}
-                </p>
-                <ul className="mt-6 space-y-3">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-4 w-4 text-[var(--success)]" aria-hidden />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="px-4 pb-16 sm:px-6">
         <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -333,33 +237,6 @@ export default function HomePage() {
             <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
               Settings surface backend health, readiness, liveness, metrics availability, and API configuration.
             </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 pb-20 sm:px-6">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
-              <HelpCircle className="h-5 w-5" aria-hidden />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-[var(--accent)]">FAQ</p>
-              <h2 className="text-2xl font-semibold tracking-normal">Straight answers for reviewers.</h2>
-            </div>
-          </div>
-          <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-            {faqs.map((item) => (
-              <details key={item.question} className="group p-5">
-                <summary className="cursor-pointer list-none font-medium">
-                  <span className="inline-flex w-full items-center justify-between gap-4">
-                    {item.question}
-                    <ArrowRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)] transition group-open:rotate-90" aria-hidden />
-                  </span>
-                </summary>
-                <p className="mt-3 text-sm leading-6 text-[var(--muted-foreground)]">{item.answer}</p>
-              </details>
-            ))}
           </div>
         </div>
       </section>
