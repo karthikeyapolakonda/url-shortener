@@ -38,3 +38,9 @@ async def ready(response: Response) -> HealthCheck:
 @router.get("/health", response_model=HealthCheck)
 async def health(response: Response) -> HealthCheck:
     return await ready(response)
+
+from fastapi.responses import Response
+
+@router.head("/health", include_in_schema=False)
+async def health_head():
+    return Response(status_code=200)
