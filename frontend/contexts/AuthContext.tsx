@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setTokenExpiresAt(null);
       setUser(null);
       if (!options.silent) toast.success("Signed out.");
-      if (options.redirect !== false) router.replace("/login");
+      if (options.redirect !== false) router.replace("/");
     },
     [router],
   );
