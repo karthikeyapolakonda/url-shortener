@@ -11,9 +11,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Sign in"
-      subtitle="Use your backend account to manage account-scoped short links."
-      subtitle="Demo email: demoaccount@gmail.com"
-      subtitle="Password: DemoUrl"
+      subtitle="Use your backend account to manage account-scoped short links. Demo email: demoaccount@gmail.com Password: DemoUrl"
       footer={
         <>
           Need an account?{" "}
