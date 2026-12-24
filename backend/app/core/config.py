@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     analytics_batch_size: int = Field(default=500, ge=1, le=10_000)
     analytics_adaptive_batch_max: int = Field(default=2000, ge=100, le=20_000)
     analytics_flush_interval_ms: int = Field(default=200, ge=25, le=10_000)
+    analytics_outbox_idle_max_ms: int = Field(default=5000, ge=100, le=300_000)
     analytics_queue_max_size: int = Field(default=200_000, ge=100)
     analytics_max_retries: int = Field(default=5, ge=1, le=20)
     analytics_retry_base_ms: int = Field(default=100, ge=10, le=10_000)

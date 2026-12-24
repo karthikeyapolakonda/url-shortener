@@ -443,6 +443,7 @@ class ClickAnalyticsBuffer:
         self._task: asyncio.Task[None] | None = None
         self._flush_lock = asyncio.Lock()
         self._stop_event = asyncio.Event()
+        self._outbox_wake = asyncio.Event()
         self._pending_by_code: Counter[str] = Counter()
         self._stream_retries: dict[str, int] = {}
         self._ensured_groups: set[tuple[str, str]] = set()
@@ -481,11 +482,13 @@ class ClickAnalyticsBuffer:
         self._ensure_queue()
         if self._task is None or self._task.done():
             self._stop_event = asyncio.Event()
+            self._outbox_wake = asyncio.Event()
             self._task = asyncio.create_task(self._run_loop(), name=f"click-analytics-{self.backend}")
 
     async def stop(self) -> None:
         if self._task is not None and not self._task.done():
             self._stop_event.set()
+            self._outbox_wake.set()
             self._task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._task
@@ -621,10 +624,43 @@ class ClickAnalyticsBuffer:
 
         self._accepted_total += 1
         self._pending_by_code[ev.short_code] += 1
+        self._outbox_wake.set()
         ANALYTICS_EVENTS_ENQUEUED_TOTAL.inc()
         return True
 
+    async def _wait_outbox_idle(self, timeout_s: float) -> bool:
+        """Sleep up to timeout_s unless stopped or woken by a local outbox write.
+
+        Returns True if woken early by a new event, False on timeout or stop.
+        """
+        if self._outbox_wake.is_set():
+            self._outbox_wake.clear()
+            return True
+        stop_task = asyncio.create_task(self._stop_event.wait())
+        wake_task = asyncio.create_task(self._outbox_wake.wait())
+        try:
+            done, pending = await asyncio.wait(
+                {stop_task, wake_task},
+                timeout=timeout_s,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            for task in pending:
+                task.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
+            if wake_task in done and not self._stop_event.is_set():
+                self._outbox_wake.clear()
+                return True
+            return False
+        except BaseException:
+            for task in (stop_task, wake_task):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(stop_task, wake_task, return_exceptions=True)
+            raise
+
     async def _run_loop(self) -> None:
+        outbox_idle_s = settings.analytics_flush_interval_ms / 1000.0
         while not self._stop_event.is_set():
             self._last_heartbeat = time.time()
             ANALYTICS_WORKER_HEARTBEAT.set(self._last_heartbeat)
@@ -637,12 +673,14 @@ class ClickAnalyticsBuffer:
                             timeout=settings.analytics_flush_interval_ms / 1000.0,
                         )
                 elif self.backend == "outbox":
+                    base_s = settings.analytics_flush_interval_ms / 1000.0
+                    max_idle_s = max(base_s, settings.analytics_outbox_idle_max_ms / 1000.0)
                     processed = await self.process_outbox_once()
-                    if processed == 0:
-                        await asyncio.wait_for(
-                            self._stop_event.wait(),
-                            timeout=settings.analytics_flush_interval_ms / 1000.0,
-                        )
+                    if processed > 0:
+                        outbox_idle_s = base_s
+                    else:
+                        woken = await self._wait_outbox_idle(outbox_idle_s)
+                        outbox_idle_s = base_s if woken else min(max_idle_s, max(base_s, outbox_idle_s) * 2.0)
                 else:
                     await self._run_memory_tick()
             except TimeoutError:

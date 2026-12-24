@@ -37,18 +37,30 @@ async def run_worker() -> None:
         consumer=settings.analytics_consumer_name,
     )
     try:
+        outbox_idle_s = settings.analytics_flush_interval_ms / 1000.0
         while not stop_event.is_set():
             try:
                 if settings.analytics_backend == "streams":
                     processed = await analytics_buffer.process_streams_once()
+                    if processed == 0:
+                        await asyncio.wait_for(
+                            stop_event.wait(),
+                            timeout=settings.analytics_flush_interval_ms / 1000.0,
+                        )
                 else:
+                    base_s = settings.analytics_flush_interval_ms / 1000.0
+                    max_idle_s = max(base_s, settings.analytics_outbox_idle_max_ms / 1000.0)
                     processed = await analytics_buffer.process_outbox_once()
-                if processed == 0:
-                    await asyncio.wait_for(
-                        stop_event.wait(),
-                        timeout=settings.analytics_flush_interval_ms / 1000.0,
-                    )
+                    if processed > 0:
+                        outbox_idle_s = base_s
+                    else:
+                        await asyncio.wait_for(stop_event.wait(), timeout=outbox_idle_s)
+                        outbox_idle_s = min(max_idle_s, max(base_s, outbox_idle_s) * 2.0)
             except TimeoutError:
+                if settings.analytics_backend != "streams":
+                    base_s = settings.analytics_flush_interval_ms / 1000.0
+                    max_idle_s = max(base_s, settings.analytics_outbox_idle_max_ms / 1000.0)
+                    outbox_idle_s = min(max_idle_s, max(base_s, outbox_idle_s) * 2.0)
                 continue
             except Exception as exc:
                 logger.warning("analytics_worker.iteration_failed", error_type=type(exc).__name__)

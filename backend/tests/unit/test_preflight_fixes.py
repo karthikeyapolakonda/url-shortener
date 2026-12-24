@@ -391,3 +391,55 @@ def test_compose_monitoring_and_pgbouncer_static_invariants():
         assert data["panels"]
         for forbidden_label in ("user_id", "short_code=", "ip_address", "original_url"):
             assert forbidden_label not in text
+
+
+async def test_outbox_idle_backoff_and_immediate_wake(monkeypatch: pytest.MonkeyPatch):
+    from app.services.analytics_service import ClickAnalyticsBuffer
+
+    buf = ClickAnalyticsBuffer()
+    monkeypatch.setattr(settings, "analytics_backend", "outbox")
+    monkeypatch.setattr(settings, "analytics_flush_interval_ms", 200)
+    monkeypatch.setattr(settings, "analytics_outbox_idle_max_ms", 600)
+
+    observed_timeouts: list[float] = []
+    calls = 0
+
+    async def fake_process_outbox() -> int:
+        nonlocal calls
+        calls += 1
+        if calls == 5:
+            # Simulate a processed batch resetting backoff on the next empty cycle
+            return 1
+        return 0
+
+    async def fake_wait_idle(timeout_s: float) -> bool:
+        observed_timeouts.append(round(timeout_s, 3))
+        if len(observed_timeouts) == 3:
+            # Simulate local _write_outbox wake resetting backoff early
+            return True
+        if len(observed_timeouts) >= 6:
+            buf._stop_event.set()
+        return False
+
+    with monkeypatch.context() as m:
+        m.setattr(buf, "process_outbox_once", fake_process_outbox)
+        m.setattr(buf, "_wait_outbox_idle", fake_wait_idle)
+        await buf._run_loop()
+    assert observed_timeouts == [0.2, 0.4, 0.6, 0.2, 0.2, 0.4]
+
+    # Verify real _wait_outbox_idle wakes immediately on pre-set and async _outbox_wake.set()
+    buf._stop_event.clear()
+    buf._outbox_wake.set()
+    assert await buf._wait_outbox_idle(5.0) is True
+    assert not buf._outbox_wake.is_set()
+
+    import asyncio
+
+    async def wake_soon() -> None:
+        await asyncio.sleep(0.01)
+        buf._outbox_wake.set()
+
+    waker = asyncio.create_task(wake_soon())
+    assert await buf._wait_outbox_idle(5.0) is True
+    await waker
+    assert not buf._outbox_wake.is_set()
