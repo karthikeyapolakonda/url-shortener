@@ -2,6 +2,7 @@ import json
 import os
 import socket
 from typing import Any, Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -137,6 +138,35 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+
+    @field_validator("database_url", "read_database_url", mode="before")
+    @classmethod
+    def normalize_asyncpg_url(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        raw = value.strip()
+        if not raw:
+            return value
+        parts = urlsplit(raw)
+        scheme = parts.scheme.lower()
+        if scheme in ("postgres", "postgresql"):
+            scheme = "postgresql+asyncpg"
+        if scheme != "postgresql+asyncpg":
+            return raw
+        # Translate libpq-only query params (common in Neon/Render URLs) that crash asyncpg.connect()
+        params = parse_qsl(parts.query, keep_blank_values=True)
+        has_ssl = any(k == "ssl" for k, _ in params)
+        cleaned: list[tuple[str, str]] = []
+        for key, val in params:
+            if key == "channel_binding":
+                continue
+            if key == "sslmode":
+                if not has_ssl:
+                    cleaned.append(("ssl", val))
+                    has_ssl = True
+                continue
+            cleaned.append((key, val))
+        return urlunsplit((scheme, parts.netloc, parts.path, urlencode(cleaned), parts.fragment))
 
     @field_validator("frontend_origins", "trusted_hosts", mode="before")
     @classmethod

@@ -92,6 +92,21 @@ def test_redis_url_separation_and_fallback():
     assert s_split.effective_redis_streams_url == "redis://redis-streams:6379/0"
 
 
+def test_asyncpg_database_url_normalizes_neon_and_render_params():
+    s_neon = Settings(
+        _env_file=None,
+        database_url="postgres://user:pass%401@ep-cool.neon.tech/neondb?sslmode=require&channel_binding=require",
+        read_database_url="postgresql://ro:pw@ep-ro.neon.tech/neondb?sslmode=require&channel_binding=prefer",
+    )
+    assert s_neon.database_url == "postgresql+asyncpg://user:pass%401@ep-cool.neon.tech/neondb?ssl=require"
+    assert s_neon.read_database_url == "postgresql+asyncpg://ro:pw@ep-ro.neon.tech/neondb?ssl=require"
+    assert "channel_binding" not in s_neon.database_url
+    assert "sslmode" not in s_neon.database_url
+
+    s_sqlite = Settings(_env_file=None, database_url="sqlite+aiosqlite:///./local.db", read_database_url="")
+    assert s_sqlite.database_url == "sqlite+aiosqlite:///./local.db"
+
+
 async def test_redis_cache_and_streams_gateways_isolated(monkeypatch: pytest.MonkeyPatch):
     assert redis_cache_gateway is not redis_streams_gateway
     assert redis_cache_gateway.name == "cache"
