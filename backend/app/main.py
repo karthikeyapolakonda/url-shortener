@@ -1,44 +1,67 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from time import perf_counter
 
 import structlog
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
-from .config import settings
-from .database import close_database
-from .exceptions import register_exception_handlers
-from .logging_config import configure_logging
-from .middleware.request_context import RequestContextMiddleware
-from .middleware.security_headers import SecurityHeadersMiddleware
-from .routers import auth, health, links, redirect
-from .services.redis_client import redis_gateway
+from .api.routes import admin, analytics, auth, domains, health, links, redirect
+from .cache import evict_local_l1, invalidation_bus, redis_cache_gateway, redis_streams_gateway
+from .core.config import settings
+from .core.exceptions import register_exception_handlers
+from .core.logging import configure_logging
+from .db.session import close_database, get_pool_stats
+from .middleware.asgi import (
+    BodySizeLimitASGIMiddleware,
+    MetricsASGIMiddleware,
+    RequestContextASGIMiddleware,
+    SecurityHeadersASGIMiddleware,
+)
+from .middleware.fast_redirect import FastRedirectASGIMiddleware
+from .monitoring.metrics import (
+    DB_POOL_CHECKED_OUT,
+    DB_POOL_OVERFLOW,
+    DB_POOL_SIZE,
+    generate_metrics_payload,
+)
+from .services.analytics_service import analytics_buffer
+from .services.url_service import prewarm_top_links
+from .workers.expiration_worker import expiration_worker
 
 configure_logging(settings.log_level)
 logger = structlog.get_logger(__name__)
 
-REQUEST_COUNT = Counter(
-    "http_requests_total",
-    "Total HTTP requests",
-    ["method", "path", "status_code"],
-)
-REQUEST_LATENCY = Histogram(
-    "http_request_duration_seconds",
-    "HTTP request latency in seconds",
-    ["method", "path"],
-)
-
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    logger.info("application.startup", environment=settings.environment)
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    invalidation_bus.start(evict_local_l1)
+    analytics_buffer.start()
+    expiration_worker.start()
+    prewarmed = await prewarm_top_links()
+    logger.info(
+        "application.startup",
+        environment=settings.environment,
+        cache_enabled=settings.cache_enabled,
+        redis_mode=redis_cache_gateway.mode,
+        redis_cache_mode=redis_cache_gateway.mode,
+        redis_streams_mode=redis_streams_gateway.mode,
+        analytics_backend=settings.analytics_backend,
+        analytics_consumer_name=settings.analytics_consumer_name,
+        analytics_delivery_policy=settings.analytics_delivery_policy,
+        fast_redirect=settings.fast_redirect_enabled,
+        prewarmed_links=prewarmed,
+        analytics_batch_size=settings.analytics_batch_size,
+        expiration_worker=settings.expiration_worker_enabled,
+    )
     try:
         yield
     finally:
-        await redis_gateway.close()
+        await expiration_worker.stop()
+        await analytics_buffer.stop()
+        await invalidation_bus.stop()
+        await redis_cache_gateway.close()
+        await redis_streams_gateway.close()
         await close_database()
         logger.info("application.shutdown")
 
@@ -48,9 +71,11 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.api_version,
         description=(
-            "Production-grade FastAPI URL shortener with JWT authentication, "
-            "async PostgreSQL, Redis caching/rate limiting, background analytics, "
-            "health checks, and Prometheus metrics."
+            "Production-style modular-monolith FastAPI URL shortener platform with pure-ASGI fast redirects, "
+            "async PostgreSQL/PgBouncer pooling & read-replica routing, L1+L2 Redis caching with Pub/Sub "
+            "invalidation, singleflight coalescing, durable Redis Streams / transactional outbox click analytics "
+            "with DLQ & reconciliation, refresh-token rotation, API keys, RBAC, custom domains, QR codes, "
+            "abuse reporting, atomic Lua rate limiting, and multiprocess Prometheus observability."
         ),
         lifespan=lifespan,
     )
@@ -58,8 +83,9 @@ def create_app() -> FastAPI:
     if settings.trusted_hosts != ["*"]:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
 
-    app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(BodySizeLimitASGIMiddleware)
+    app.add_middleware(SecurityHeadersASGIMiddleware)
+    app.add_middleware(RequestContextASGIMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.frontend_origins,
@@ -71,23 +97,29 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
 
     if settings.metrics_enabled:
-        @app.middleware("http")
-        async def metrics_middleware(request: Request, call_next) -> Response:
-            started_at = perf_counter()
-            response = await call_next(request)
-            route = request.scope.get("route")
-            path = getattr(route, "path", request.url.path)
-            REQUEST_COUNT.labels(request.method, path, str(response.status_code)).inc()
-            REQUEST_LATENCY.labels(request.method, path).observe(perf_counter() - started_at)
-            return response
-
+        app.add_middleware(MetricsASGIMiddleware)
 
         @app.get("/metrics", include_in_schema=False)
         async def metrics() -> Response:
-            return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+            pool_stats = get_pool_stats()
+            DB_POOL_SIZE.set(pool_stats["size"])
+            DB_POOL_CHECKED_OUT.set(pool_stats["checked_out"])
+            DB_POOL_OVERFLOW.set(pool_stats["overflow"])
+            payload, media_type = generate_metrics_payload()
+            return Response(payload, media_type=media_type)
 
-    app.include_router(auth.router)
-    app.include_router(links.router)
+    # Outermost fast path for unprotected GET /{short_code} bypasses FastAPI router/DI overhead
+    if settings.fast_redirect_enabled:
+        app.add_middleware(FastRedirectASGIMiddleware)
+
+    # Mount both backward-compatible /api/* and versioned /api/v1/* endpoints
+    for prefix in ("/api", "/api/v1"):
+        app.include_router(auth.router, prefix=prefix)
+        app.include_router(links.router, prefix=prefix)
+        app.include_router(analytics.router, prefix=prefix)
+        app.include_router(domains.router, prefix=prefix)
+        app.include_router(admin.router, prefix=prefix)
+
     app.include_router(health.router)
     app.include_router(redirect.router)
     return app

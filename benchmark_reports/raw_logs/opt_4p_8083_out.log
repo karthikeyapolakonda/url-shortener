@@ -1,0 +1,1 @@
+{"operation": "INSERT", "duration_ms": 5188.99, "statement_prefix": "INSERT INTO click_events (event_id, link_id, short_code, occurred_at, ip_address, ip_hash, user_agent, referer, referrer", "event": "database.slow_query", "level": "warning", "logger": "app.db.session", "timestamp": "2026-12-21T14:00:10.146495Z"}

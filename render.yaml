@@ -1,0 +1,76 @@
+# Render Blueprint for the FastAPI URL Shortener backend.
+# Note: Free/Starter instances have 512 MB RAM, so WEB_CONCURRENCY defaults to 1.
+# When connecting a Render PostgreSQL URL, replace the scheme `postgresql://` (or `postgres://`)
+# with `postgresql+asyncpg://` for SQLAlchemy 2.0 asyncpg.
+# When you attach Redis, set REDIS_ENABLED=true, REDIS_CACHE_URL, REDIS_STREAMS_URL,
+# and optionally switch ANALYTICS_BACKEND to `streams`.
+
+services:
+  - type: web
+    name: url-shortener-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: EXPOSE_DEV_TOKENS
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: ACCESS_LOG_SAMPLE_RATE
+        value: "0.05"
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_USE_PGBOUNCER
+        value: "false"
+      - key: DB_USE_NULL_POOL
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: BASE_URL
+        sync: false
+      - key: FRONTEND_ORIGINS
+        value: '["https://url-shortener-nexlink.vercel.app","http://localhost:3000"]'
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ANALYTICS_IP_HASH_SALT
+        generateValue: true
+      - key: CACHE_ENABLED
+        value: "true"
+      - key: L1_CACHE_ENABLED
+        value: "true"
+      - key: L1_CACHE_MAX_SIZE
+        value: "20000"
+      - key: REDIS_ENABLED
+        value: "false"
+      - key: REDIS_CACHE_URL
+        sync: false
+      - key: REDIS_STREAMS_URL
+        sync: false
+      - key: CACHE_PUBSUB_ENABLED
+        value: "false"
+      - key: ANALYTICS_ENABLED
+        value: "true"
+      - key: ANALYTICS_BACKEND
+        value: outbox
+      - key: ANALYTICS_DELIVERY_POLICY
+        value: durable
+      - key: ANALYTICS_WORKER_IN_PROCESS
+        value: "true"
+      - key: EXPIRATION_WORKER_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: METRICS_ENABLED
+        value: "true"
+      - key: OPS_STATS_ENABLED
+        value: "false"

@@ -1,0 +1,63 @@
+{
+  "title": "Stub URL Shortener Platform",
+  "uid": "stub-url-platform",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Redirect Throughput (RPS)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(rate(http_requests_total{path=\"/{short_code}\"}[1m])) by (status_code)" }]
+    },
+    {
+      "id": 2,
+      "title": "Redirect Latency p50 / p95 / p99 (s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{path=\"/{short_code}\"}[1m])) by (le))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{path=\"/{short_code}\"}[1m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{path=\"/{short_code}\"}[1m])) by (le))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Cache Hit Ratio (L1 / L2)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "sum(rate(cache_requests_total{result=~\"hit|negative_hit\"}[1m])) by (layer) / clamp_min(sum(rate(cache_requests_total[1m])) by (layer), 1)" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Analytics Queue Depth & DLQ",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "analytics_queue_depth", "legendFormat": "pending" },
+        { "expr": "analytics_dlq_depth", "legendFormat": "dlq" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "DB Pool Checked Out vs Size",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        { "expr": "db_pool_checked_out", "legendFormat": "checked_out" },
+        { "expr": "db_pool_size", "legendFormat": "pool_size" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Rate Limit Decisions",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [{ "expr": "sum(rate(rate_limit_decisions_total[1m])) by (bucket, outcome)" }]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Scrape every API replica directly via Docker Compose v2 bridge DNS (not through Nginx).
+  # Note: in Docker Swarm overlay networks, switch `names` from ["api"] to ["tasks.api"].
+  - job_name: stub-api
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: ["api"]
+        type: A
+        port: 8000
+        refresh_interval: 15s
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+        labels:
+          service: postgres
+
+  - job_name: redis-cache
+    static_configs:
+      - targets: ["redis-cache-exporter:9121"]
+        labels:
+          role: cache
+
+  - job_name: redis-streams
+    static_configs:
+      - targets: ["redis-streams-exporter:9121"]
+        labels:
+          role: streams

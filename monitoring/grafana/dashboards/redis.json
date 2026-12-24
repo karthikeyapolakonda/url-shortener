@@ -1,0 +1,53 @@
+{
+  "title": "Redis (Cache & Streams)",
+  "uid": "stub-redis",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["stub", "redis"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Redis Operations / s (by role)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "rate(redis_commands_processed_total[1m])", "legendFormat": "{{role}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cache Hit Ratio (App L1/L2 & Redis Exporter)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "sum(rate(cache_requests_total{result=~\"hit|negative_hit\"}[1m])) by (layer) / clamp_min(sum(rate(cache_requests_total[1m])) by (layer), 1)", "legendFormat": "app:{{layer}}" },
+        { "expr": "rate(redis_keyspace_hits_total{role=\"cache\"}[1m]) / clamp_min(rate(redis_keyspace_hits_total{role=\"cache\"}[1m]) + rate(redis_keyspace_misses_total{role=\"cache\"}[1m]), 1)", "legendFormat": "redis-cache" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Redis Memory Usage & Evictions",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "redis_memory_used_bytes", "legendFormat": "used:{{role}}" },
+        { "expr": "rate(redis_evicted_keys_total[1m])", "legendFormat": "evicted/s:{{role}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Redis Instance Health & Circuit Breaker",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "max(redis_instance_up) by (role)", "legendFormat": "up:{{role}}" },
+        { "expr": "max(redis_instance_circuit_breaker_state) by (role)", "legendFormat": "cb:{{role}}" }
+      ]
+    }
+  ]
+}

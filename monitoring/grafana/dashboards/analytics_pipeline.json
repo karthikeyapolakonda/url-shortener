@@ -1,0 +1,59 @@
+{
+  "title": "Analytics Pipeline",
+  "uid": "stub-analytics-pipeline",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["stub", "analytics"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Analytics Events / s (Accepted, Persisted, Deduplicated, Rejected, DLQ)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "sum(rate(analytics_events_enqueued_total[1m]))", "legendFormat": "accepted/s" },
+        { "expr": "sum(rate(analytics_events_flushed_total[1m]))", "legendFormat": "persisted/s" },
+        { "expr": "sum(rate(analytics_events_deduplicated_total[1m]))", "legendFormat": "deduplicated/s" },
+        { "expr": "sum(rate(analytics_events_rejected_total[1m]))", "legendFormat": "rejected/s" },
+        { "expr": "sum(rate(analytics_dlq_total[1m]))", "legendFormat": "dlq/s" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Queue Depth & Unresolved DLQ Events",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "max(analytics_queue_depth)", "legendFormat": "queue_depth" },
+        { "expr": "max(analytics_dlq_depth)", "legendFormat": "dlq_depth" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Batch Flush Latency p95 (s) & Retries / s",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(analytics_flush_duration_seconds_bucket[1m])) by (le))", "legendFormat": "flush p95" },
+        { "expr": "sum(rate(analytics_retries_total[1m]))", "legendFormat": "retries/s" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Cumulative Reconciliation Counters",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "sum(analytics_events_enqueued_total)", "legendFormat": "accepted" },
+        { "expr": "sum(analytics_events_flushed_total)", "legendFormat": "persisted" },
+        { "expr": "sum(analytics_events_rejected_total)", "legendFormat": "rejected" },
+        { "expr": "sum(analytics_dlq_total)", "legendFormat": "dlq" }
+      ]
+    }
+  ]
+}

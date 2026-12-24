@@ -1,0 +1,14 @@
+INFO:     Uvicorn running on http://127.0.0.1:8047 (Press CTRL+C to quit)
+INFO:     Started parent process [14080]
+INFO:     Started server process [13184]
+INFO:     Waiting for application startup.
+INFO:     Started server process [21076]
+INFO:     Waiting for application startup.
+INFO:     Started server process [26664]
+INFO:     Waiting for application startup.
+INFO:     Started server process [22268]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Application startup complete.

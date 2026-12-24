@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="410" viewBox="0 0 920 410">
+<rect width="920" height="410" fill="#ffffff" rx="8" stroke="#e2e8f0"/>
+<text x="36" y="34" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Scaling Comparison: 1w / 2w / 4w Uvicorn vs. 4 Independent Processes</text>
+<text x="36" y="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#475569">Identical hot-cache workload (3x trials) | Scaling efficiency = (T_N / T_1) / N</text>
+<line x1="84" y1="331.0" x2="864" y2="331.0" stroke="#e2e8f0"/>
+<text x="74" y="335.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">0</text>
+<line x1="84" y1="284.0" x2="864" y2="284.0" stroke="#e2e8f0"/>
+<text x="74" y="288.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">2,400</text>
+<line x1="84" y1="237.0" x2="864" y2="237.0" stroke="#e2e8f0"/>
+<text x="74" y="241.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">4,800</text>
+<line x1="84" y1="190.0" x2="864" y2="190.0" stroke="#e2e8f0"/>
+<text x="74" y="194.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">7,200</text>
+<line x1="84" y1="143.0" x2="864" y2="143.0" stroke="#e2e8f0"/>
+<text x="74" y="147.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">9,600</text>
+<line x1="84" y1="96.0" x2="864" y2="96.0" stroke="#e2e8f0"/>
+<text x="74" y="100.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">12,000</text>
+<rect x="139.0" y="264.4" width="54" height="66.6" fill="#64748b" rx="3" opacity="0.9"/>
+<text x="166.0" y="248.4" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">3,399</text>
+<text x="166.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">1w</text>
+<rect x="211.0" y="175.6" width="54" height="155.4" fill="#0284c7" rx="3" opacity="0.9"/>
+<text x="238.0" y="159.6" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">7,934</text>
+<text x="238.0" y="171.6" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9" fill="#475569">eff 117%</text>
+<text x="238.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">2w</text>
+<rect x="283.0" y="191.3" width="54" height="139.7" fill="#d97706" rx="3" opacity="0.9"/>
+<text x="310.0" y="175.3" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">7,136</text>
+<text x="310.0" y="187.3" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9" fill="#475569">eff 52%</text>
+<text x="310.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">4w</text>
+<rect x="355.0" y="212.0" width="54" height="119.0" fill="#16a34a" rx="3" opacity="0.9"/>
+<text x="382.0" y="196.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">6,078</text>
+<text x="382.0" y="208.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9" fill="#475569">eff 45%</text>
+<text x="382.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">4p</text>
+<text x="279.0" y="365" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#1e293b">Concurrency = 400 VUs</text>
+<rect x="529.0" y="281.0" width="54" height="50.0" fill="#64748b" rx="3" opacity="0.9"/>
+<text x="556.0" y="265.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">2,554</text>
+<text x="556.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">1w</text>
+<rect x="601.0" y="262.9" width="54" height="68.1" fill="#0284c7" rx="3" opacity="0.9"/>
+<text x="628.0" y="246.9" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">3,476</text>
+<text x="628.0" y="258.9" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9" fill="#475569">eff 68%</text>
+<text x="628.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">2w</text>
+<rect x="673.0" y="162.3" width="54" height="168.7" fill="#d97706" rx="3" opacity="0.9"/>
+<text x="700.0" y="146.3" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">8,616</text>
+<text x="700.0" y="158.3" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9" fill="#475569">eff 84%</text>
+<text x="700.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">4w</text>
+<rect x="745.0" y="219.9" width="54" height="111.1" fill="#16a34a" rx="3" opacity="0.9"/>
+<text x="772.0" y="203.9" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#0f172a">5,676</text>
+<text x="772.0" y="215.9" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9" fill="#475569">eff 56%</text>
+<text x="772.0" y="346" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#334155">4p</text>
+<text x="669.0" y="365" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#1e293b">Concurrency = 1000 VUs</text>
+<rect x="84" y="68" width="12" height="12" fill="#64748b" rx="2"/>
+<text x="102" y="78" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#334155">1 Uvicorn Worker</text>
+<rect x="274" y="68" width="12" height="12" fill="#0284c7" rx="2"/>
+<text x="292" y="78" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#334155">2 Uvicorn Workers</text>
+<rect x="464" y="68" width="12" height="12" fill="#d97706" rx="2"/>
+<text x="482" y="78" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#334155">4 Uvicorn Workers</text>
+<rect x="654" y="68" width="12" height="12" fill="#16a34a" rx="2"/>
+<text x="672" y="78" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#334155">4 Indep. Procs</text>
+<text x="36" y="396" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b">Note: On Windows, 2w/4w Uvicorn use SelectorEventLoop (512 FD/worker cap); 4p uses 4 independent ProactorEventLoop processes with isolated memory:// caches.</text>
+</svg>

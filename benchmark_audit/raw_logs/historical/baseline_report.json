@@ -1,0 +1,203 @@
+{
+  "target": "http://127.0.0.1:8001",
+  "seed_links": 200,
+  "seed_users": 4,
+  "results": [
+    {
+      "name": "redirect_zipf",
+      "concurrency": 100,
+      "duration_s": 5.769,
+      "total_requests": 367,
+      "ok_requests": 367,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 367
+      },
+      "rps": 63.6,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 68.74,
+        "mean": 1051.67,
+        "p50": 790.34,
+        "p90": 2303.57,
+        "p95": 3144.83,
+        "p99": 4010.92,
+        "max": 4407.5
+      },
+      "extra": {}
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 500,
+      "duration_s": 5.893,
+      "total_requests": 207,
+      "ok_requests": 207,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 207
+      },
+      "rps": 35.1,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 309.24,
+        "mean": 3648.84,
+        "p50": 3967.48,
+        "p90": 5205.8,
+        "p95": 5243.76,
+        "p99": 5324.62,
+        "max": 5429.22
+      },
+      "extra": {}
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 1000,
+      "duration_s": 12.451,
+      "total_requests": 161,
+      "ok_requests": 161,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 161
+      },
+      "rps": 12.9,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 5598.91,
+        "mean": 8427.58,
+        "p50": 8247.45,
+        "p90": 10656.63,
+        "p95": 10993.65,
+        "p99": 11792.85,
+        "max": 12070.51
+      },
+      "extra": {}
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 2000,
+      "duration_s": 11.641,
+      "total_requests": 993,
+      "ok_requests": 895,
+      "error_requests": 98,
+      "status_counts": {
+        "307": 895,
+        "ConnectError": 98
+      },
+      "rps": 85.3,
+      "error_rate_pct": 9.869,
+      "latency_ms": {
+        "min": 6647.22,
+        "mean": 10269.2,
+        "p50": 10639.65,
+        "p90": 11270.17,
+        "p95": 11333.75,
+        "p99": 11385.72,
+        "max": 11396.5
+      },
+      "extra": {}
+    },
+    {
+      "name": "redirect_uniform",
+      "concurrency": 2000,
+      "duration_s": 15.716,
+      "total_requests": 1073,
+      "ok_requests": 875,
+      "error_requests": 198,
+      "status_counts": {
+        "307": 875,
+        "ConnectError": 198
+      },
+      "rps": 68.3,
+      "error_rate_pct": 18.453,
+      "latency_ms": {
+        "min": 6745.67,
+        "mean": 10619.18,
+        "p50": 8942.98,
+        "p90": 15058.12,
+        "p95": 15129.69,
+        "p99": 15183.5,
+        "max": 15196.99
+      },
+      "extra": {}
+    },
+    {
+      "name": "redirect_404_probe",
+      "concurrency": 2000,
+      "duration_s": 11.973,
+      "total_requests": 983,
+      "ok_requests": 722,
+      "error_requests": 261,
+      "status_counts": {
+        "404": 722,
+        "ConnectError": 261
+      },
+      "rps": 82.1,
+      "error_rate_pct": 26.551,
+      "latency_ms": {
+        "min": 3420.79,
+        "mean": 8502.37,
+        "p50": 10009.09,
+        "p90": 10678.28,
+        "p95": 10809.62,
+        "p99": 11072.1,
+        "max": 11349.22
+      },
+      "extra": {}
+    },
+    {
+      "name": "mixed_workload",
+      "concurrency": 1000,
+      "duration_s": 7.793,
+      "total_requests": 132,
+      "ok_requests": 132,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 108,
+        "404": 10,
+        "201": 9,
+        "200": 5
+      },
+      "rps": 16.9,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 2607.92,
+        "mean": 4729.28,
+        "p50": 5025.64,
+        "p90": 5965.27,
+        "p95": 6068.1,
+        "p99": 6323.74,
+        "max": 6528.53
+      },
+      "extra": {}
+    },
+    {
+      "name": "redirect_during_argon2_auth",
+      "concurrency": 208,
+      "duration_s": 5.0,
+      "total_requests": 449,
+      "ok_requests": 449,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 449
+      },
+      "rps": 89.8,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 222.25,
+        "mean": 2636.74,
+        "p50": 1863.67,
+        "p90": 5073.84,
+        "p95": 5204.63,
+        "p99": 5455.64,
+        "max": 6587.86
+      },
+      "extra": {}
+    }
+  ],
+  "click_accuracy": {
+    "sent": 500,
+    "redirect_307": 500,
+    "recorded_clicks": 500
+  },
+  "metrics": {}
+}

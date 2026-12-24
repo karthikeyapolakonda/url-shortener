@@ -1,0 +1,62 @@
+groups:
+  - name: stub_url_shortener_alerts
+    rules:
+      - alert: HighRedirectErrorRate
+        expr: |
+          sum(rate(http_requests_total{path="/{short_code}",status_code=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_requests_total{path="/{short_code}"}[5m])), 1) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redirect 5xx error rate above 1%"
+
+      - alert: HighRedirectLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{path="/{short_code}"}[5m])) by (le)) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redirect p95 latency exceeded 100ms"
+
+      - alert: AnalyticsBacklogGrowing
+        expr: analytics_queue_depth > 25000
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Analytics queue backlog exceeds 25,000 events"
+
+      - alert: AnalyticsDeadLetterDetected
+        expr: increase(analytics_dlq_total[10m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Click analytics events moved to dead-letter queue"
+
+      - alert: RedisCacheDown
+        expr: redis_instance_up{role="cache"} == 0 or redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis cache health check failing"
+
+      - alert: RedisStreamsDown
+        expr: redis_instance_up{role="streams"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis streams health check failing"
+
+      - alert: DatabasePoolNearExhaustion
+        expr: db_pool_checked_out / clamp_min(db_pool_size + db_pool_overflow, 1) > 0.85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SQLAlchemy DB connection pool utilization above 85%"

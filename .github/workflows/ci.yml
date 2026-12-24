@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**", "perf/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff lint
+        run: ruff check app tests loadtest
+      - name: Migration round-trip (SQLite)
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./ci_mig.db
+        run: |
+          alembic upgrade head
+          alembic downgrade -1
+          alembic upgrade head
+      - name: Unit, integration, concurrency & security tests
+        run: pytest -v
+      - name: Dependency audit (informational)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt || true
+
+  postgres-redis-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: url_shortener
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        command: redis-server --appendonly yes --appendfsync everysec
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:ci_password@localhost:5432/url_shortener
+      REDIS_URL: redis://localhost:6379/0
+      ANALYTICS_BACKEND: streams
+      ANALYTICS_DELIVERY_POLICY: durable
+      JWT_SECRET_KEY: ci-only-secret-key-at-least-32-chars-long-0001
+      ANALYTICS_IP_HASH_SALT: ci-only-analytics-salt-0001
+      EXPOSE_DEV_TOKENS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Alembic migrations on PostgreSQL 16
+        run: |
+          alembic upgrade head
+          alembic downgrade -1
+          alembic upgrade head
+      - name: Real PostgreSQL + Redis Streams smoke verification
+        run: |
+          python -c "
+          import asyncio, httpx
+          from app.cache import redis_gateway
+          from app.db.session import check_database
+          from app.services.analytics_service import analytics_buffer
+          async def main():
+              await check_database()
+              assert await redis_gateway.ping()
+              await redis_gateway.xgroup_create('stream:v1:clicks', 'cg_analytics_v1')
+              await redis_gateway.close()
+              print('PostgreSQL 16 + Redis 7 Streams connectivity verified')
+          asyncio.run(main())
+          "

@@ -1,0 +1,480 @@
+{"error": "(sqlite3.OperationalError) database is locked\n[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]\n[parameters: (2, 'aBsowcz', 'https://example.com/mixed/1000038', None, 0, 1)]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)", "event": "database.error", "level": "error", "logger": "app.exceptions", "timestamp": "2026-12-21T12:19:50.670409Z", "exception": "Traceback (most recent call last):\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1977, in _exec_single_context\n    self.dialect.do_execute(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\default.py\", line 1192, in do_execute\n    cursor.execute(statement, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 261, in execute\n    self._adapt_connection._handle_exception(error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 430, in _handle_exception\n    self._handle_exception_no_connection(self.dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\dialects\\sqlite\\aiosqlite.py\", line 260, in _handle_exception_no_connection\n    super()._handle_exception_no_connection(dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 427, in _handle_exception_no_connection\n    raise error.with_traceback(exc_info[2])\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 256, in execute\n    return await_(self._execute_async(operation, parameters))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 171, in await_\n    return current.parent.switch(awaitable)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 209, in greenlet_spawn\n    value = await result\n            ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 297, in _execute_async\n    result = await self._cursor.execute(operation, parameters)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 40, in execute\n    await self._execute(self._cursor.execute, sql, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 32, in _execute\n    return await self._conn._execute(fn, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 160, in _execute\n    return await future\n           ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 63, in _connection_worker_thread\n    result = function()\n             ^^^^^^^^^^\nsqlite3.OperationalError: database is locked\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\starlette\\_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 165, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 769, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 388, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\routers\\links.py\", line 41, in shorten_url\n    link = await crud.create_link(db, payload, current_user)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\crud.py\", line 82, in create_link\n    await db.commit()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\ext\\asyncio\\session.py\", line 1309, in commit\n    await greenlet_spawn(self.sync_session.commit)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 216, in greenlet_spawn\n    result = context.switch(value)\n             ^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 2177, in commit\n    trans.commit(_to_root=True)\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>\", line 2, in commit\n    return target(fn, self, _to_root=_to_root)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 1412, in commit\n    self._prepare_impl()\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>\", line 2, in _prepare_impl\n    return target(fn, self)\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 1386, in _prepare_impl\n    self.session.flush()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4626, in flush\n    self._flush(objects)\n  File \"<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>\", line 2, in _flush\n    return target(fn, self, objects=objects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\deprecations.py\", line 281, in warned\n    return fn(*args, **kwargs)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4769, in _flush\n    with util.safe_reraise():\n         ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\langhelpers.py\", line 166, in __exit__\n    raise exc_value.with_traceback(exc_tb)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4730, in _flush\n    flush_context.execute()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\unitofwork.py\", line 467, in execute\n    rec.execute(self)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\unitofwork.py\", line 643, in execute\n    util.preloaded.orm_persistence._save_obj(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\persistence.py\", line 92, in _save_obj\n    _emit_insert_statements(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\persistence.py\", line 1250, in _emit_insert_statements\n    result = connection.execute(\n             ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1494, in execute\n    return meth(\n           ^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\sql\\elements.py\", line 534, in _execute_on_connection\n    return connection._execute_clauseelement(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1714, in _execute_clauseelement\n    ret = self._execute_context(\n          ^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1868, in _execute_context\n    return self._exec_single_context(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1996, in _exec_single_context\n    self._handle_dbapi_exception(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 2351, in _handle_dbapi_exception\n    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1977, in _exec_single_context\n    self.dialect.do_execute(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\default.py\", line 1192, in do_execute\n    cursor.execute(statement, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 261, in execute\n    self._adapt_connection._handle_exception(error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 430, in _handle_exception\n    self._handle_exception_no_connection(self.dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\dialects\\sqlite\\aiosqlite.py\", line 260, in _handle_exception_no_connection\n    super()._handle_exception_no_connection(dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 427, in _handle_exception_no_connection\n    raise error.with_traceback(exc_info[2])\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 256, in execute\n    return await_(self._execute_async(operation, parameters))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 171, in await_\n    return current.parent.switch(awaitable)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 209, in greenlet_spawn\n    value = await result\n            ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 297, in _execute_async\n    result = await self._cursor.execute(operation, parameters)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 40, in execute\n    await self._execute(self._cursor.execute, sql, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 32, in _execute\n    return await self._conn._execute(fn, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 160, in _execute\n    return await future\n           ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 63, in _connection_worker_thread\n    result = function()\n             ^^^^^^^^^^\nsqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked\n[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]\n[parameters: (2, 'aBsowcz', 'https://example.com/mixed/1000038', None, 0, 1)]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)"}
+Traceback (most recent call last):
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 261, in execute
+    self._adapt_connection._handle_exception(error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 430, in _handle_exception
+    self._handle_exception_no_connection(self.dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\aiosqlite.py", line 260, in _handle_exception_no_connection
+    super()._handle_exception_no_connection(dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 427, in _handle_exception_no_connection
+    raise error.with_traceback(exc_info[2])
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 256, in execute
+    return await_(self._execute_async(operation, parameters))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 297, in _execute_async
+    result = await self._cursor.execute(operation, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 40, in execute
+    await self._execute(self._cursor.execute, sql, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\app\routers\links.py", line 41, in shorten_url
+    link = await crud.create_link(db, payload, current_user)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\app\crud.py", line 82, in create_link
+    await db.commit()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\ext\asyncio\session.py", line 1309, in commit
+    await greenlet_spawn(self.sync_session.commit)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 216, in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 92, in _save_obj
+    _emit_insert_statements(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1250, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 261, in execute
+    self._adapt_connection._handle_exception(error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 430, in _handle_exception
+    self._handle_exception_no_connection(self.dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\aiosqlite.py", line 260, in _handle_exception_no_connection
+    super()._handle_exception_no_connection(dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 427, in _handle_exception_no_connection
+    raise error.with_traceback(exc_info[2])
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 256, in execute
+    return await_(self._execute_async(operation, parameters))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 297, in _execute_async
+    result = await self._cursor.execute(operation, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 40, in execute
+    await self._execute(self._cursor.execute, sql, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]
+[parameters: (2, 'aBsowcz', 'https://example.com/mixed/1000038', None, 0, 1)]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+{"error": "(sqlite3.OperationalError) database is locked\n[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]\n[parameters: (4, 'UUNb5Zn', 'https://example.com/mixed/1000311', None, 0, 1)]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)", "event": "database.error", "level": "error", "logger": "app.exceptions", "timestamp": "2026-12-21T12:19:52.409878Z", "exception": "Traceback (most recent call last):\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1977, in _exec_single_context\n    self.dialect.do_execute(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\default.py\", line 1192, in do_execute\n    cursor.execute(statement, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 261, in execute\n    self._adapt_connection._handle_exception(error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 430, in _handle_exception\n    self._handle_exception_no_connection(self.dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\dialects\\sqlite\\aiosqlite.py\", line 260, in _handle_exception_no_connection\n    super()._handle_exception_no_connection(dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 427, in _handle_exception_no_connection\n    raise error.with_traceback(exc_info[2])\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 256, in execute\n    return await_(self._execute_async(operation, parameters))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 171, in await_\n    return current.parent.switch(awaitable)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 209, in greenlet_spawn\n    value = await result\n            ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 297, in _execute_async\n    result = await self._cursor.execute(operation, parameters)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 40, in execute\n    await self._execute(self._cursor.execute, sql, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 32, in _execute\n    return await self._conn._execute(fn, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 160, in _execute\n    return await future\n           ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 63, in _connection_worker_thread\n    result = function()\n             ^^^^^^^^^^\nsqlite3.OperationalError: database is locked\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\starlette\\_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 165, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 769, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 388, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\routers\\links.py\", line 41, in shorten_url\n    link = await crud.create_link(db, payload, current_user)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\crud.py\", line 82, in create_link\n    await db.commit()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\ext\\asyncio\\session.py\", line 1309, in commit\n    await greenlet_spawn(self.sync_session.commit)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 216, in greenlet_spawn\n    result = context.switch(value)\n             ^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 2177, in commit\n    trans.commit(_to_root=True)\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>\", line 2, in commit\n    return target(fn, self, _to_root=_to_root)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 1412, in commit\n    self._prepare_impl()\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>\", line 2, in _prepare_impl\n    return target(fn, self)\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 1386, in _prepare_impl\n    self.session.flush()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4626, in flush\n    self._flush(objects)\n  File \"<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>\", line 2, in _flush\n    return target(fn, self, objects=objects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\deprecations.py\", line 281, in warned\n    return fn(*args, **kwargs)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4769, in _flush\n    with util.safe_reraise():\n         ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\langhelpers.py\", line 166, in __exit__\n    raise exc_value.with_traceback(exc_tb)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4730, in _flush\n    flush_context.execute()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\unitofwork.py\", line 467, in execute\n    rec.execute(self)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\unitofwork.py\", line 643, in execute\n    util.preloaded.orm_persistence._save_obj(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\persistence.py\", line 92, in _save_obj\n    _emit_insert_statements(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\persistence.py\", line 1250, in _emit_insert_statements\n    result = connection.execute(\n             ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1494, in execute\n    return meth(\n           ^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\sql\\elements.py\", line 534, in _execute_on_connection\n    return connection._execute_clauseelement(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1714, in _execute_clauseelement\n    ret = self._execute_context(\n          ^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1868, in _execute_context\n    return self._exec_single_context(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1996, in _exec_single_context\n    self._handle_dbapi_exception(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 2351, in _handle_dbapi_exception\n    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1977, in _exec_single_context\n    self.dialect.do_execute(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\default.py\", line 1192, in do_execute\n    cursor.execute(statement, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 261, in execute\n    self._adapt_connection._handle_exception(error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 430, in _handle_exception\n    self._handle_exception_no_connection(self.dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\dialects\\sqlite\\aiosqlite.py\", line 260, in _handle_exception_no_connection\n    super()._handle_exception_no_connection(dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 427, in _handle_exception_no_connection\n    raise error.with_traceback(exc_info[2])\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 256, in execute\n    return await_(self._execute_async(operation, parameters))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 171, in await_\n    return current.parent.switch(awaitable)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 209, in greenlet_spawn\n    value = await result\n            ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 297, in _execute_async\n    result = await self._cursor.execute(operation, parameters)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 40, in execute\n    await self._execute(self._cursor.execute, sql, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 32, in _execute\n    return await self._conn._execute(fn, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 160, in _execute\n    return await future\n           ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 63, in _connection_worker_thread\n    result = function()\n             ^^^^^^^^^^\nsqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked\n[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]\n[parameters: (4, 'UUNb5Zn', 'https://example.com/mixed/1000311', None, 0, 1)]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)"}
+Traceback (most recent call last):
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 261, in execute
+    self._adapt_connection._handle_exception(error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 430, in _handle_exception
+    self._handle_exception_no_connection(self.dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\aiosqlite.py", line 260, in _handle_exception_no_connection
+    super()._handle_exception_no_connection(dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 427, in _handle_exception_no_connection
+    raise error.with_traceback(exc_info[2])
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 256, in execute
+    return await_(self._execute_async(operation, parameters))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 297, in _execute_async
+    result = await self._cursor.execute(operation, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 40, in execute
+    await self._execute(self._cursor.execute, sql, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\app\routers\links.py", line 41, in shorten_url
+    link = await crud.create_link(db, payload, current_user)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\app\crud.py", line 82, in create_link
+    await db.commit()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\ext\asyncio\session.py", line 1309, in commit
+    await greenlet_spawn(self.sync_session.commit)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 216, in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 92, in _save_obj
+    _emit_insert_statements(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1250, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 261, in execute
+    self._adapt_connection._handle_exception(error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 430, in _handle_exception
+    self._handle_exception_no_connection(self.dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\aiosqlite.py", line 260, in _handle_exception_no_connection
+    super()._handle_exception_no_connection(dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 427, in _handle_exception_no_connection
+    raise error.with_traceback(exc_info[2])
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 256, in execute
+    return await_(self._execute_async(operation, parameters))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 297, in _execute_async
+    result = await self._cursor.execute(operation, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 40, in execute
+    await self._execute(self._cursor.execute, sql, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]
+[parameters: (4, 'UUNb5Zn', 'https://example.com/mixed/1000311', None, 0, 1)]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+{"error": "(sqlite3.OperationalError) database is locked\n[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]\n[parameters: (3, '1fHgVPK', 'https://example.com/mixed/1000399', None, 0, 1)]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)", "event": "database.error", "level": "error", "logger": "app.exceptions", "timestamp": "2026-12-21T12:19:53.396692Z", "exception": "Traceback (most recent call last):\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1977, in _exec_single_context\n    self.dialect.do_execute(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\default.py\", line 1192, in do_execute\n    cursor.execute(statement, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 261, in execute\n    self._adapt_connection._handle_exception(error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 430, in _handle_exception\n    self._handle_exception_no_connection(self.dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\dialects\\sqlite\\aiosqlite.py\", line 260, in _handle_exception_no_connection\n    super()._handle_exception_no_connection(dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 427, in _handle_exception_no_connection\n    raise error.with_traceback(exc_info[2])\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 256, in execute\n    return await_(self._execute_async(operation, parameters))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 171, in await_\n    return current.parent.switch(awaitable)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 209, in greenlet_spawn\n    value = await result\n            ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 297, in _execute_async\n    result = await self._cursor.execute(operation, parameters)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 40, in execute\n    await self._execute(self._cursor.execute, sql, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 32, in _execute\n    return await self._conn._execute(fn, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 160, in _execute\n    return await future\n           ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 63, in _connection_worker_thread\n    result = function()\n             ^^^^^^^^^^\nsqlite3.OperationalError: database is locked\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\starlette\\_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 165, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 769, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\fastapi\\routing.py\", line 388, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\routers\\links.py\", line 41, in shorten_url\n    link = await crud.create_link(db, payload, current_user)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\crud.py\", line 82, in create_link\n    await db.commit()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\ext\\asyncio\\session.py\", line 1309, in commit\n    await greenlet_spawn(self.sync_session.commit)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 216, in greenlet_spawn\n    result = context.switch(value)\n             ^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 2177, in commit\n    trans.commit(_to_root=True)\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>\", line 2, in commit\n    return target(fn, self, _to_root=_to_root)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 1412, in commit\n    self._prepare_impl()\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>\", line 2, in _prepare_impl\n    return target(fn, self)\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 1386, in _prepare_impl\n    self.session.flush()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4626, in flush\n    self._flush(objects)\n  File \"<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>\", line 2, in _flush\n    return target(fn, self, objects=objects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\deprecations.py\", line 281, in warned\n    return fn(*args, **kwargs)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4769, in _flush\n    with util.safe_reraise():\n         ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\langhelpers.py\", line 166, in __exit__\n    raise exc_value.with_traceback(exc_tb)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\session.py\", line 4730, in _flush\n    flush_context.execute()\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\unitofwork.py\", line 467, in execute\n    rec.execute(self)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\unitofwork.py\", line 643, in execute\n    util.preloaded.orm_persistence._save_obj(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\persistence.py\", line 92, in _save_obj\n    _emit_insert_statements(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\persistence.py\", line 1250, in _emit_insert_statements\n    result = connection.execute(\n             ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1494, in execute\n    return meth(\n           ^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\sql\\elements.py\", line 534, in _execute_on_connection\n    return connection._execute_clauseelement(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1714, in _execute_clauseelement\n    ret = self._execute_context(\n          ^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1868, in _execute_context\n    return self._exec_single_context(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1996, in _exec_single_context\n    self._handle_dbapi_exception(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 2351, in _handle_dbapi_exception\n    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\base.py\", line 1977, in _exec_single_context\n    self.dialect.do_execute(\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\engine\\default.py\", line 1192, in do_execute\n    cursor.execute(statement, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 261, in execute\n    self._adapt_connection._handle_exception(error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 430, in _handle_exception\n    self._handle_exception_no_connection(self.dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\dialects\\sqlite\\aiosqlite.py\", line 260, in _handle_exception_no_connection\n    super()._handle_exception_no_connection(dbapi, error)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 427, in _handle_exception_no_connection\n    raise error.with_traceback(exc_info[2])\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 256, in execute\n    return await_(self._execute_async(operation, parameters))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 171, in await_\n    return current.parent.switch(awaitable)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py\", line 209, in greenlet_spawn\n    value = await result\n            ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\connectors\\asyncio.py\", line 297, in _execute_async\n    result = await self._cursor.execute(operation, parameters)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 40, in execute\n    await self._execute(self._cursor.execute, sql, parameters)\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\cursor.py\", line 32, in _execute\n    return await self._conn._execute(fn, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 160, in _execute\n    return await future\n           ^^^^^^^^^^^^\n  File \"C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py\", line 63, in _connection_worker_thread\n    result = function()\n             ^^^^^^^^^^\nsqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked\n[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]\n[parameters: (3, '1fHgVPK', 'https://example.com/mixed/1000399', None, 0, 1)]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)"}
+Traceback (most recent call last):
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 261, in execute
+    self._adapt_connection._handle_exception(error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 430, in _handle_exception
+    self._handle_exception_no_connection(self.dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\aiosqlite.py", line 260, in _handle_exception_no_connection
+    super()._handle_exception_no_connection(dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 427, in _handle_exception_no_connection
+    raise error.with_traceback(exc_info[2])
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 256, in execute
+    return await_(self._execute_async(operation, parameters))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 297, in _execute_async
+    result = await self._cursor.execute(operation, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 40, in execute
+    await self._execute(self._cursor.execute, sql, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\app\routers\links.py", line 41, in shorten_url
+    link = await crud.create_link(db, payload, current_user)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\app\crud.py", line 82, in create_link
+    await db.commit()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\ext\asyncio\session.py", line 1309, in commit
+    await greenlet_spawn(self.sync_session.commit)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 216, in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 92, in _save_obj
+    _emit_insert_statements(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1250, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 261, in execute
+    self._adapt_connection._handle_exception(error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 430, in _handle_exception
+    self._handle_exception_no_connection(self.dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\aiosqlite.py", line 260, in _handle_exception_no_connection
+    super()._handle_exception_no_connection(dbapi, error)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 427, in _handle_exception_no_connection
+    raise error.with_traceback(exc_info[2])
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 256, in execute
+    return await_(self._execute_async(operation, parameters))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\util\concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\sqlalchemy\connectors\asyncio.py", line 297, in _execute_async
+    result = await self._cursor.execute(operation, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 40, in execute
+    await self._execute(self._cursor.execute, sql, parameters)
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\karth\.gemini\antigravity\scratch\url-shortener-main\backend\.venv\Lib\site-packages\aiosqlite\core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: INSERT INTO links (owner_id, short_code, original_url, expires_at, clicks, is_active) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at]
+[parameters: (3, '1fHgVPK', 'https://example.com/mixed/1000399', None, 0, 1)]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)

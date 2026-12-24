@@ -5,9 +5,10 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.config import settings
-from app.database import Base
 from app import models  # noqa: F401
+from app.core.config import settings
+from app.db.base import Base
+from app.db.session import get_pg_connect_args
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)
@@ -42,6 +43,7 @@ async def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=get_pg_connect_args(settings.database_url),
     )
 
     async with connectable.connect() as connection:

@@ -1,0 +1,58 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "machine": "ARM64",
+  "python": "3.12.10",
+  "cpu_logical": 8,
+  "ram_total_gb": 15.61,
+  "packages": {
+    "fastapi": "0.168.3",
+    "uvicorn": "0.58.0",
+    "sqlalchemy": "2.1.10",
+    "asyncpg": "0.32.0",
+    "aiosqlite": "0.22.1",
+    "alembic": "1.20.1",
+    "redis": "8.2.1",
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "pytest": "9.2.0",
+    "locust": "2.48.0",
+    "psutil": "7.2.2",
+    "prometheus_client": "0.27.0",
+    "pwdlib": "0.4.2"
+  },
+  "binaries": {
+    "docker": "MISSING",
+    "docker-compose": "MISSING",
+    "psql": "MISSING",
+    "postgres": "MISSING",
+    "redis-server": "MISSING",
+    "redis-cli": "MISSING",
+    "memurai": "MISSING",
+    "k6": "MISSING",
+    "nginx": "MISSING",
+    "node": "MISSING",
+    "npm": "MISSING"
+  },
+  "suite_a_config": {
+    "database": "sqlite+aiosqlite (WAL, synchronous=NORMAL, busy_timeout=15000ms)",
+    "cache": "L1 LRU+TTL (max=10000, ttl=60s) + InMemoryRedis (memory://)",
+    "prewarm_limit": 1000,
+    "fast_redirect_enabled": true,
+    "analytics_batch_size": 500,
+    "analytics_flush_interval_ms": 250,
+    "analytics_queue_max_size": 200000,
+    "analytics_raw_event_sample_rate": 1.0,
+    "cache_pubsub_enabled": false,
+    "rate_limit_enabled_default": false,
+    "rate_limit_enabled_mixed_and_429": true
+  },
+  "suite_b_status": "BLOCKED_MISSING_DAEMONS",
+  "suite_b_blockers": [
+    "docker",
+    "docker-compose",
+    "postgres/psql",
+    "redis-server/memurai",
+    "nginx",
+    "k6"
+  ]
+}

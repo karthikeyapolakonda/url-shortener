@@ -1,0 +1,321 @@
+x-analytics-worker: &analytics-worker-base
+  build:
+    context: ./backend
+  environment: &analytics-worker-env
+    ENVIRONMENT: production
+    DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:5432/url_shortener
+    DB_USE_PGBOUNCER: "true"
+    DB_USE_NULL_POOL: "true"
+    REDIS_ENABLED: "true"
+    REDIS_URL: redis://redis-streams:6379/0
+    REDIS_CACHE_URL: redis://redis-cache:6379/0
+    REDIS_STREAMS_URL: redis://redis-streams:6379/0
+    ANALYTICS_BACKEND: streams
+    ANALYTICS_DELIVERY_POLICY: durable
+    ANALYTICS_BATCH_SIZE: "500"
+    ANALYTICS_ADAPTIVE_BATCH_MAX: "2000"
+    ANALYTICS_MAX_RETRIES: "5"
+    ANALYTICS_CLAIM_IDLE_MS: "30000"
+    ANALYTICS_IP_HASH_SALT: ${ANALYTICS_IP_HASH_SALT:-change-me-use-a-long-random-analytics-salt}
+    EXPOSE_DEV_TOKENS: "false"
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-64-random-chars-minimum}
+  command: python -m app.workers.analytics_worker
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    pgbouncer:
+      condition: service_healthy
+    redis-streams:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: url_shortener
+      # Match PgBouncer AUTH_TYPE=scram-sha-256 on newly initialized volumes
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=768MB
+      -c wal_buffers=16MB
+      -c statement_timeout=15000
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d url_shortener"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Multi-arch (linux/amd64 + linux/arm64). Listens internally on 5432; mapped to host 6432.
+  # Pool budget: default_pool_size(60) + reserve_pool_size(10) = 70 << postgres max_connections(200) - 3 superuser.
+  pgbouncer:
+    image: edoburu/pgbouncer:1.22.1-p0
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: url_shortener
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      AUTH_TYPE: scram-sha-256
+      LISTEN_ADDR: 0.0.0.0
+      LISTEN_PORT: "5432"
+      ADMIN_USERS: postgres
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "500"
+      DEFAULT_POOL_SIZE: "60"
+      MIN_POOL_SIZE: "10"
+      RESERVE_POOL_SIZE: "10"
+      RESERVE_POOL_TIMEOUT: "3"
+      SERVER_IDLE_TIMEOUT: "300"
+      IGNORE_STARTUP_PARAMETERS: extra_float_parameters
+    ports:
+      - "6432:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Ephemeral cache & rate-limit Redis (allkeys-lru, no disk persistence)
+  redis-cache:
+    image: redis:7-alpine
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Dedicated durable Redis instance for Streams (noeviction + AOF everysec) so cache LRU never drops click events
+  redis-streams:
+    image: redis:7-alpine
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy noeviction
+      --appendonly yes
+      --appendfsync everysec
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_streams_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Dedicated one-shot migration runner: executes once directly against Postgres before API/workers start
+  migrate:
+    build:
+      context: ./backend
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/url_shortener
+      DB_USE_PGBOUNCER: "false"
+      DB_USE_NULL_POOL: "true"
+      ANALYTICS_IP_HASH_SALT: ${ANALYTICS_IP_HASH_SALT:-change-me-use-a-long-random-analytics-salt}
+      EXPOSE_DEV_TOKENS: "false"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-64-random-chars-minimum}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./backend
+    env_file:
+      - ./backend/.env.example
+    environment:
+      ENVIRONMENT: production
+      # Routed through PgBouncer transaction pool with asyncpg statement caches disabled and NullPool enabled
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:5432/url_shortener
+      READ_DATABASE_URL: ${READ_DATABASE_URL:-}
+      DB_USE_PGBOUNCER: "true"
+      DB_USE_NULL_POOL: "true"
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "10"
+      CACHE_ENABLED: "true"
+      CACHE_PUBSUB_ENABLED: "true"
+      CACHE_PREWARM_LIMIT: "1000"
+      FAST_REDIRECT_ENABLED: "true"
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://redis-cache:6379/0
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
+      REDIS_STREAMS_URL: redis://redis-streams:6379/0
+      REDIS_MAX_CONNECTIONS: "100"
+      REDIS_CONNECT_TIMEOUT_SECONDS: "1.0"
+      REDIS_SOCKET_TIMEOUT_SECONDS: "1.0"
+      REDIS_PUBSUB_POLL_TIMEOUT_SECONDS: "1.0"
+      REDIS_PUBSUB_SOCKET_TIMEOUT_SECONDS: "5.0"
+      L1_CACHE_ENABLED: "true"
+      L1_CACHE_MAX_SIZE: "50000"
+      L1_CACHE_TTL_SECONDS: "60"
+      ANALYTICS_ENABLED: "true"
+      ANALYTICS_BACKEND: streams
+      ANALYTICS_DELIVERY_POLICY: durable
+      ANALYTICS_WORKER_IN_PROCESS: "false"
+      ANALYTICS_IP_HASH_SALT: ${ANALYTICS_IP_HASH_SALT:-change-me-use-a-long-random-analytics-salt}
+      EXPIRATION_WORKER_ENABLED: "false"
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus_multiproc
+      ACCESS_LOG_SAMPLE_RATE: "0.01"
+      TRUST_PROXY_HEADERS: "true"
+      EXPOSE_DEV_TOKENS: "false"
+      WEB_CONCURRENCY: "4"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-64-random-chars-minimum}
+    command: >
+      sh -c "mkdir -p /tmp/prometheus_multiproc && rm -f /tmp/prometheus_multiproc/*.db &&
+             exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers $${WEB_CONCURRENCY:-4} --backlog 4096"
+    expose:
+      - "8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-streams:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 1g
+
+  # Explicit per-service consumer identities ensure uniqueness & stability across restarts for XAUTOCLAIM recovery
+  analytics-worker-1:
+    <<: *analytics-worker-base
+    environment:
+      <<: *analytics-worker-env
+      ANALYTICS_CONSUMER_NAME: analytics-worker-1
+
+  analytics-worker-2:
+    <<: *analytics-worker-base
+    environment:
+      <<: *analytics-worker-env
+      ANALYTICS_CONSUMER_NAME: analytics-worker-2
+
+  cleanup-worker:
+    build:
+      context: ./backend
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:5432/url_shortener
+      DB_USE_PGBOUNCER: "true"
+      DB_USE_NULL_POOL: "true"
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://redis-cache:6379/0
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
+      REDIS_STREAMS_URL: redis://redis-streams:6379/0
+      EXPIRATION_WORKER_ENABLED: "true"
+      EXPIRATION_CLEANUP_INTERVAL_SECONDS: "60"
+      EXPIRATION_BATCH_SIZE: "500"
+      ANALYTICS_OUTBOX_RETENTION_HOURS: "24"
+      ANALYTICS_IP_HASH_SALT: ${ANALYTICS_IP_HASH_SALT:-change-me-use-a-long-random-analytics-salt}
+      EXPOSE_DEV_TOKENS: "false"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-64-random-chars-minimum}
+    command: python -m app.workers.cleanup_worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-streams:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      # Override to ./nginx/nginx.benchmark.conf ONLY for controlled single-IP local benchmarks
+      - ${NGINX_CONFIG:-./nginx/nginx.conf}:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8000:80"
+    depends_on:
+      - api
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    environment:
+      DATA_SOURCE_NAME: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/url_shortener?sslmode=disable
+    expose:
+      - "9187"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis-cache-exporter:
+    image: oliver006/redis_exporter:v1.67.0-alpine
+    environment:
+      REDIS_ADDR: redis://redis-cache:6379
+    expose:
+      - "9121"
+    depends_on:
+      redis-cache:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis-streams-exporter:
+    image: oliver006/redis_exporter:v1.67.0-alpine
+    environment:
+      REDIS_ADDR: redis://redis-streams:6379
+    expose:
+      - "9121"
+    depends_on:
+      redis-streams:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+      - postgres-exporter
+      - redis-cache-exporter
+      - redis-streams-exporter
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  redis_streams_data:

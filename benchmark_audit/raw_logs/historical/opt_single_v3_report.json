@@ -1,0 +1,360 @@
+{
+  "targets": [
+    "http://127.0.0.1:8002"
+  ],
+  "gen_procs": 4,
+  "seed_links": 200,
+  "seed_users": 4,
+  "results": [
+    {
+      "name": "redirect_zipf",
+      "concurrency": 100,
+      "duration_s": 5.0,
+      "total_requests": 22784,
+      "ok_requests": 22784,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 22784
+      },
+      "rps": 4556.8,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 18.04,
+        "mean": 21.93,
+        "p50": 20.86,
+        "p90": 23.54,
+        "p95": 25.27,
+        "p99": 51.97,
+        "max": 60.19
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      }
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 500,
+      "duration_s": 5.0,
+      "total_requests": 22412,
+      "ok_requests": 22412,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 22412
+      },
+      "rps": 4482.4,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 79.61,
+        "mean": 97.01,
+        "p50": 92.81,
+        "p90": 108.27,
+        "p95": 130.43,
+        "p99": 143.12,
+        "max": 148.02
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      }
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 1000,
+      "duration_s": 5.0,
+      "total_requests": 21806,
+      "ok_requests": 21806,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 21806
+      },
+      "rps": 4361.2,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 208.85,
+        "mean": 229.56,
+        "p50": 216.44,
+        "p90": 270.44,
+        "p95": 272.9,
+        "p99": 279.38,
+        "max": 281.98
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      }
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 2000,
+      "duration_s": 5.0,
+      "total_requests": 20750,
+      "ok_requests": 20726,
+      "error_requests": 24,
+      "status_counts": {
+        "307": 20726,
+        "InitConnectionRefusedError": 24
+      },
+      "rps": 4150.0,
+      "error_rate_pct": 0.116,
+      "latency_ms": {
+        "min": 260.87,
+        "mean": 303.16,
+        "p50": 284.5,
+        "p90": 363.71,
+        "p95": 371.26,
+        "p99": 375.24,
+        "max": 712.15
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 24
+      }
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 3000,
+      "duration_s": 5.0,
+      "total_requests": 19681,
+      "ok_requests": 19617,
+      "error_requests": 64,
+      "status_counts": {
+        "307": 19617,
+        "InitConnectionRefusedError": 64
+      },
+      "rps": 3936.2,
+      "error_rate_pct": 0.325,
+      "latency_ms": {
+        "min": 479.47,
+        "mean": 571.48,
+        "p50": 584.04,
+        "p90": 629.41,
+        "p95": 635.68,
+        "p99": 642.08,
+        "max": 650.97
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 64
+      }
+    },
+    {
+      "name": "redirect_uniform",
+      "concurrency": 3000,
+      "duration_s": 5.0,
+      "total_requests": 19738,
+      "ok_requests": 19693,
+      "error_requests": 45,
+      "status_counts": {
+        "307": 19693,
+        "InitConnectionRefusedError": 45
+      },
+      "rps": 3947.6,
+      "error_rate_pct": 0.228,
+      "latency_ms": {
+        "min": 392.24,
+        "mean": 450.16,
+        "p50": 422.37,
+        "p90": 504.78,
+        "p95": 506.24,
+        "p99": 508.59,
+        "max": 511.89
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 45
+      }
+    },
+    {
+      "name": "redirect_404_probe",
+      "concurrency": 3000,
+      "duration_s": 5.0,
+      "total_requests": 15669,
+      "ok_requests": 15669,
+      "error_requests": 0,
+      "status_counts": {
+        "404": 15669
+      },
+      "rps": 3133.8,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 7.57,
+        "mean": 514.04,
+        "p50": 314.06,
+        "p90": 1006.39,
+        "p95": 2103.89,
+        "p99": 4248.62,
+        "max": 5283.43
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      }
+    },
+    {
+      "name": "mixed_workload",
+      "concurrency": 1000,
+      "duration_s": 5.0,
+      "total_requests": 9794,
+      "ok_requests": 9794,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 7780,
+        "404": 1017,
+        "201": 503,
+        "200": 494
+      },
+      "rps": 1958.8,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 0.21,
+        "mean": 475.65,
+        "p50": 22.64,
+        "p90": 195.99,
+        "p95": 3265.46,
+        "p99": 8342.82,
+        "max": 11486.75
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      }
+    },
+    {
+      "name": "redirect_during_argon2_auth",
+      "concurrency": 208,
+      "duration_s": 5.0,
+      "total_requests": 12411,
+      "ok_requests": 12411,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 12411
+      },
+      "rps": 2482.2,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 9.92,
+        "mean": 47.65,
+        "p50": 43.69,
+        "p90": 63.68,
+        "p95": 78.14,
+        "p99": 110.26,
+        "max": 111.65
+      },
+      "extra": {}
+    }
+  ],
+  "click_accuracy": {
+    "sent": 1000,
+    "redirect_307": 1000,
+    "recorded_clicks": 1000,
+    "loss": 0
+  },
+  "metrics": {
+    "http_request_duration_seconds_bucket{le=\"0.0005\",method=\"GET\",path=\"/health/live\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.001\",method=\"GET\",path=\"/health/live\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.0025\",method=\"GET\",path=\"/health/live\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.005\",method=\"GET\",path=\"/health/live\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.01\",method=\"GET\",path=\"/health/live\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.025\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.05\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.1\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.25\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.5\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"1.0\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"2.5\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"5.0\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"10.0\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"+Inf\",method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_count{method=\"GET\",path=\"/health/live\"}": "1.0",
+    "http_request_duration_seconds_sum{method=\"GET\",path=\"/health/live\"}": "0.01401739998254925",
+    "http_request_duration_seconds_bucket{le=\"0.0005\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.001\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.0025\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.005\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.01\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.025\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.05\",method=\"POST\",path=\"/api/auth/register\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.1\",method=\"POST\",path=\"/api/auth/register\"}": "3.0",
+    "http_request_duration_seconds_bucket{le=\"0.25\",method=\"POST\",path=\"/api/auth/register\"}": "4.0",
+    "http_request_duration_seconds_bucket{le=\"0.5\",method=\"POST\",path=\"/api/auth/register\"}": "4.0",
+    "http_request_duration_seconds_bucket{le=\"1.0\",method=\"POST\",path=\"/api/auth/register\"}": "4.0",
+    "http_request_duration_seconds_bucket{le=\"2.5\",method=\"POST\",path=\"/api/auth/register\"}": "4.0",
+    "http_request_duration_seconds_bucket{le=\"5.0\",method=\"POST\",path=\"/api/auth/register\"}": "12.0",
+    "http_request_duration_seconds_bucket{le=\"10.0\",method=\"POST\",path=\"/api/auth/register\"}": "12.0",
+    "http_request_duration_seconds_bucket{le=\"+Inf\",method=\"POST\",path=\"/api/auth/register\"}": "12.0",
+    "http_request_duration_seconds_count{method=\"POST\",path=\"/api/auth/register\"}": "12.0",
+    "http_request_duration_seconds_sum{method=\"POST\",path=\"/api/auth/register\"}": "28.74905049992958",
+    "http_request_duration_seconds_bucket{le=\"0.0005\",method=\"POST\",path=\"/api/links\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.001\",method=\"POST\",path=\"/api/links\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.0025\",method=\"POST\",path=\"/api/links\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.005\",method=\"POST\",path=\"/api/links\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.01\",method=\"POST\",path=\"/api/links\"}": "17.0",
+    "http_request_duration_seconds_bucket{le=\"0.025\",method=\"POST\",path=\"/api/links\"}": "69.0",
+    "http_request_duration_seconds_bucket{le=\"0.05\",method=\"POST\",path=\"/api/links\"}": "144.0",
+    "http_request_duration_seconds_bucket{le=\"0.1\",method=\"POST\",path=\"/api/links\"}": "210.0",
+    "http_request_duration_seconds_bucket{le=\"0.25\",method=\"POST\",path=\"/api/links\"}": "233.0",
+    "http_request_duration_seconds_bucket{le=\"0.5\",method=\"POST\",path=\"/api/links\"}": "240.0",
+    "http_request_duration_seconds_bucket{le=\"1.0\",method=\"POST\",path=\"/api/links\"}": "248.0",
+    "http_request_duration_seconds_bucket{le=\"2.5\",method=\"POST\",path=\"/api/links\"}": "298.0",
+    "http_request_duration_seconds_bucket{le=\"5.0\",method=\"POST\",path=\"/api/links\"}": "516.0",
+    "http_request_duration_seconds_bucket{le=\"10.0\",method=\"POST\",path=\"/api/links\"}": "897.0",
+    "http_request_duration_seconds_bucket{le=\"+Inf\",method=\"POST\",path=\"/api/links\"}": "912.0",
+    "http_request_duration_seconds_count{method=\"POST\",path=\"/api/links\"}": "912.0",
+    "http_request_duration_seconds_sum{method=\"POST\",path=\"/api/links\"}": "3603.365810899937",
+    "http_request_duration_seconds_bucket{le=\"0.0005\",method=\"GET\",path=\"/{short_code}\"}": "197781.0",
+    "http_request_duration_seconds_bucket{le=\"0.001\",method=\"GET\",path=\"/{short_code}\"}": "198612.0",
+    "http_request_duration_seconds_bucket{le=\"0.0025\",method=\"GET\",path=\"/{short_code}\"}": "199040.0",
+    "http_request_duration_seconds_bucket{le=\"0.005\",method=\"GET\",path=\"/{short_code}\"}": "199151.0",
+    "http_request_duration_seconds_bucket{le=\"0.01\",method=\"GET\",path=\"/{short_code}\"}": "199186.0",
+    "http_request_duration_seconds_bucket{le=\"0.025\",method=\"GET\",path=\"/{short_code}\"}": "199207.0",
+    "http_request_duration_seconds_bucket{le=\"0.05\",method=\"GET\",path=\"/{short_code}\"}": "199274.0",
+    "http_request_duration_seconds_bucket{le=\"0.1\",method=\"GET\",path=\"/{short_code}\"}": "199428.0",
+    "http_request_duration_seconds_bucket{le=\"0.25\",method=\"GET\",path=\"/{short_code}\"}": "199829.0",
+    "http_request_duration_seconds_bucket{le=\"0.5\",method=\"GET\",path=\"/{short_code}\"}": "200526.0",
+    "http_request_duration_seconds_bucket{le=\"1.0\",method=\"GET\",path=\"/{short_code}\"}": "201821.0",
+    "http_request_duration_seconds_bucket{le=\"2.5\",method=\"GET\",path=\"/{short_code}\"}": "203453.0",
+    "http_request_duration_seconds_bucket{le=\"5.0\",method=\"GET\",path=\"/{short_code}\"}": "204308.0",
+    "http_request_duration_seconds_bucket{le=\"10.0\",method=\"GET\",path=\"/{short_code}\"}": "204436.0",
+    "http_request_duration_seconds_bucket{le=\"+Inf\",method=\"GET\",path=\"/{short_code}\"}": "204436.0",
+    "http_request_duration_seconds_count{method=\"GET\",path=\"/{short_code}\"}": "204436.0",
+    "http_request_duration_seconds_sum{method=\"GET\",path=\"/{short_code}\"}": "7605.428226699354",
+    "http_request_duration_seconds_bucket{le=\"0.0005\",method=\"GET\",path=\"/api/links/{short_code}\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.001\",method=\"GET\",path=\"/api/links/{short_code}\"}": "0.0",
+    "http_request_duration_seconds_bucket{le=\"0.0025\",method=\"GET\",path=\"/api/links/{short_code}\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.005\",method=\"GET\",path=\"/api/links/{short_code}\"}": "1.0",
+    "http_request_duration_seconds_bucket{le=\"0.01\",method=\"GET\",path=\"/api/links/{short_code}\"}": "4.0",
+    "http_request_duration_seconds_bucket{le=\"0.025\",method=\"GET\",path=\"/api/links/{short_code}\"}": "35.0",
+    "http_request_duration_seconds_bucket{le=\"0.05\",method=\"GET\",path=\"/api/links/{short_code}\"}": "43.0",
+    "http_request_duration_seconds_bucket{le=\"0.1\",method=\"GET\",path=\"/api/links/{short_code}\"}": "43.0",
+    "http_request_duration_seconds_bucket{le=\"0.25\",method=\"GET\",path=\"/api/links/{short_code}\"}": "48.0",
+    "http_request_duration_seconds_bucket{le=\"0.5\",method=\"GET\",path=\"/api/links/{short_code}\"}": "57.0",
+    "http_request_duration_seconds_bucket{le=\"1.0\",method=\"GET\",path=\"/api/links/{short_code}\"}": "58.0",
+    "http_request_duration_seconds_bucket{le=\"2.5\",method=\"GET\",path=\"/api/links/{short_code}\"}": "98.0",
+    "http_request_duration_seconds_bucket{le=\"5.0\",method=\"GET\",path=\"/api/links/{short_code}\"}": "298.0",
+    "http_request_duration_seconds_bucket{le=\"10.0\",method=\"GET\",path=\"/api/links/{short_code}\"}": "705.0",
+    "http_request_duration_seconds_bucket{le=\"+Inf\",method=\"GET\",path=\"/api/links/{short_code}\"}": "717.0",
+    "http_request_duration_seconds_count{method=\"GET\",path=\"/api/links/{short_code}\"}": "717.0",
+    "http_request_duration_seconds_sum{method=\"GET\",path=\"/api/links/{short_code}\"}": "3680.935489799711",
+    "http_request_duration_seconds_created{method=\"GET\",path=\"/health/live\"}": "1.7978553740867982e+09",
+    "http_request_duration_seconds_created{method=\"POST\",path=\"/api/auth/register\"}": "1.7978553746897826e+09",
+    "http_request_duration_seconds_created{method=\"POST\",path=\"/api/links\"}": "1.7978553749476392e+09",
+    "http_request_duration_seconds_created{method=\"GET\",path=\"/{short_code}\"}": "1.7978553783547218e+09",
+    "http_request_duration_seconds_created{method=\"GET\",path=\"/api/links/{short_code}\"}": "1.7978554441194885e+09",
+    "link_redirects_total{status=\"ok\"}": "184056.0",
+    "link_redirects_total{status=\"not_found\"}": "20380.0",
+    "cache_requests_total{layer=\"user\",result=\"hit\"}": "937.0",
+    "cache_requests_total{layer=\"l1\",result=\"hit\"}": "183656.0",
+    "cache_requests_total{layer=\"l1\",result=\"miss\"}": "5776.0",
+    "cache_requests_total{layer=\"l2\",result=\"hit\"}": "400.0",
+    "cache_requests_total{layer=\"l2\",result=\"miss\"}": "5197.0",
+    "cache_requests_total{layer=\"l1\",result=\"negative_hit\"}": "15004.0",
+    "cache_requests_total{layer=\"l2\",result=\"negative_hit\"}": "179.0",
+    "cache_requests_total{layer=\"user\",result=\"miss\"}": "692.0",
+    "cache_singleflight_coalesced_total": "5097.0",
+    "analytics_events_enqueued_total": "184056.0",
+    "analytics_events_flushed_total": "184056.0",
+    "analytics_events_dropped_total": "0.0",
+    "analytics_queue_depth": "0.0"
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "results": [
+    {
+      "name": "redirect_zipf",
+      "concurrency": 50,
+      "duration_s": 5.0,
+      "total_requests": 8132,
+      "ok_requests": 8132,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 8132
+      },
+      "rps": 1626.4,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 5.31,
+        "mean": 30.25,
+        "p50": 16.6,
+        "p90": 22.82,
+        "p95": 140.41,
+        "p99": 346.91,
+        "max": 738.35
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      },
+      "db_selects_delta": 612,
+      "db_updates_delta": 20,
+      "cache_hit_pct": 93.5,
+      "avg_cpu_pct": 77.3,
+      "peak_rss_mb": 101.6
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 100,
+      "duration_s": 5.0,
+      "total_requests": 9883,
+      "ok_requests": 9883,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 9883
+      },
+      "rps": 1976.6,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 26.45,
+        "mean": 50.18,
+        "p50": 45.84,
+        "p90": 50.78,
+        "p95": 52.83,
+        "p99": 110.31,
+        "max": 989.11
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      },
+      "db_selects_delta": 123,
+      "db_updates_delta": 25,
+      "cache_hit_pct": 99.12,
+      "avg_cpu_pct": 78.2,
+      "peak_rss_mb": 115.3
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 200,
+      "duration_s": 5.0,
+      "total_requests": 16033,
+      "ok_requests": 16033,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 16033
+      },
+      "rps": 3206.6,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 39.06,
+        "mean": 61.46,
+        "p50": 43.98,
+        "p90": 94.93,
+        "p95": 99.25,
+        "p99": 139.02,
+        "max": 2071.76
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      },
+      "db_selects_delta": 90,
+      "db_updates_delta": 28,
+      "cache_hit_pct": 99.62,
+      "avg_cpu_pct": 77.5,
+      "peak_rss_mb": 124.9
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 500,
+      "duration_s": 5.0,
+      "total_requests": 9748,
+      "ok_requests": 9748,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 9748
+      },
+      "rps": 1949.6,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 204.52,
+        "mean": 254.48,
+        "p50": 244.31,
+        "p90": 274.28,
+        "p95": 314.35,
+        "p99": 318.51,
+        "max": 5066.35
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      },
+      "db_selects_delta": 42,
+      "db_updates_delta": 18,
+      "cache_hit_pct": 99.76,
+      "avg_cpu_pct": 77.3,
+      "peak_rss_mb": 143.1
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 1000,
+      "duration_s": 5.0,
+      "total_requests": 9610,
+      "ok_requests": 9610,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 9610
+      },
+      "rps": 1922.0,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 447.8,
+        "mean": 517.44,
+        "p50": 505.58,
+        "p90": 592.42,
+        "p95": 601.01,
+        "p99": 611.82,
+        "max": 4801.04
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      },
+      "db_selects_delta": 26,
+      "db_updates_delta": 20,
+      "cache_hit_pct": 99.95,
+      "avg_cpu_pct": 79.4,
+      "peak_rss_mb": 187.8
+    },
+    {
+      "name": "redirect_zipf",
+      "concurrency": 2000,
+      "duration_s": 5.0,
+      "total_requests": 9524,
+      "ok_requests": 9524,
+      "error_requests": 0,
+      "status_counts": {
+        "307": 9524
+      },
+      "rps": 1904.8,
+      "error_rate_pct": 0.0,
+      "latency_ms": {
+        "min": 926.93,
+        "mean": 1070.23,
+        "p50": 1064.25,
+        "p90": 1159.96,
+        "p95": 1163.93,
+        "p99": 1172.64,
+        "max": 5567.76
+      },
+      "extra": {
+        "gen_procs": 4,
+        "conn_errors": 0
+      },
+      "db_selects_delta": 21,
+      "db_updates_delta": 15,
+      "cache_hit_pct": 99.95,
+      "avg_cpu_pct": 76.0,
+      "peak_rss_mb": 261.7
+    }
+  ],
+  "final_ops": {
+    "version": "2.0.0",
+    "uptime_seconds": 60.62,
+    "database_pool": {
+      "size": 5,
+      "checked_out": 0,
+      "overflow": 0
+    },
+    "database_queries": {
+      "SELECT": 1153,
+      "INSERT": 165,
+      "UPDATE": 165,
+      "DELETE": 0,
+      "OTHER": 0
+    },
+    "redis": {
+      "mode": "memory",
+      "circuit_breaker_state": "closed"
+    },
+    "cache": {
+      "enabled": true,
+      "l1": {
+        "enabled": true,
+        "entries": 987,
+        "max_size": 10000,
+        "ttl_seconds": 60.0,
+        "hits": 77749,
+        "negative_hits": 0,
+        "misses": 1046,
+        "hit_rate": 0.9867
+      },
+      "l2": {
+        "enabled": true,
+        "hits": 0,
+        "negative_hits": 0,
+        "misses": 1046,
+        "errors": 0,
+        "hit_rate": 0.0
+      },
+      "singleflight_coalesced": 59,
+      "user_cache_entries": 0
+    },
+    "analytics": {
+      "enabled": true,
+      "running": true,
+      "queue_depth": 0,
+      "queue_max_size": 200000,
+      "batch_size": 500,
+      "flush_interval_ms": 250,
+      "store_raw_events": true,
+      "enqueued_total": 78795,
+      "flushed_total": 78795,
+      "dropped_total": 0,
+      "flush_errors": 0
+    },
+    "expiration_worker": {
+      "enabled": true,
+      "running": true,
+      "interval_seconds": 60.0,
+      "batch_size": 500,
+      "hard_delete": false,
+      "runs_total": 1,
+      "cleaned_total": 0,
+      "errors_total": 0
+    }
+  }
+}

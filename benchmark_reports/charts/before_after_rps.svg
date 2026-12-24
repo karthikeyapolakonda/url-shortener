@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="512" viewBox="0 0 940 512">
+<rect width="940" height="512" fill="#ffffff" rx="8" stroke="#e2e8f0"/>
+<text x="36" y="34" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Before vs. After: Apples-to-Apples Suite A Throughput (L1=10K)</text>
+<text x="36" y="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#475569">SQLite WAL + memory:// fallback | Same 100K DB, Location-validated ok_rps</text>
+<rect x="225" y="68" width="12" height="10" fill="#94a3b8" rx="2"/><text x="243" y="77" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#334155">Baseline</text>
+<rect x="325" y="68" width="12" height="10" fill="#2563eb" rx="2"/><text x="343" y="77" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" fill="#334155">Optimized</text>
+<text x="213" y="116" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">Hot Top-1K c=200 (3x)</text>
+<rect x="225" y="96" width="42.8" height="16" fill="#94a3b8" rx="2"/>
+<text x="273.8" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">3,059.2</text>
+<rect x="225" y="115" width="42.1" height="16" fill="#2563eb" rx="2"/>
+<text x="273.1" y="127" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">3,008.4 (-1.7%)</text>
+<text x="213" y="172" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">Hot Top-1K c=500 (3x)</text>
+<rect x="225" y="152" width="38.2" height="16" fill="#94a3b8" rx="2"/>
+<text x="269.2" y="164" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">2,726.1</text>
+<rect x="225" y="171" width="34.3" height="16" fill="#2563eb" rx="2"/>
+<text x="265.3" y="183" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">2,448.2 (-10.2%)</text>
+<text x="213" y="228" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">Cold Zipf 10K c=200</text>
+<rect x="225" y="208" width="12.4" height="16" fill="#94a3b8" rx="2"/>
+<text x="243.4" y="220" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">882.7</text>
+<rect x="225" y="227" width="17.0" height="16" fill="#2563eb" rx="2"/>
+<text x="248.0" y="239" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">1,212.9 (+37.4%)</text>
+<text x="213" y="284" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">Zipf All 100K c=200</text>
+<rect x="225" y="264" width="15.5" height="16" fill="#94a3b8" rx="2"/>
+<text x="246.5" y="276" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">1,108.6</text>
+<rect x="225" y="283" width="15.3" height="16" fill="#2563eb" rx="2"/>
+<text x="246.3" y="295" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">1,091.4 (-1.6%)</text>
+<text x="213" y="340" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">Uniform 100K (L1=10K)</text>
+<rect x="225" y="320" width="4.1" height="16" fill="#94a3b8" rx="2"/>
+<text x="235.1" y="332" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">294.1</text>
+<rect x="225" y="339" width="5.3" height="16" fill="#2563eb" rx="2"/>
+<text x="236.3" y="351" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">379.5 (+29.0%)</text>
+<text x="213" y="396" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">Mixed + RL ON c=200</text>
+<rect x="225" y="376" width="4.7" height="16" fill="#94a3b8" rx="2"/>
+<text x="235.7" y="388" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">334.2</text>
+<rect x="225" y="395" width="16.0" height="16" fill="#2563eb" rx="2"/>
+<text x="247.0" y="407" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">1,143.9 (+242.3%)</text>
+<text x="213" y="452" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" fill="#1e293b">4p c=2000 (3x)</text>
+<rect x="225" y="432" width="76.9" height="16" fill="#94a3b8" rx="2"/>
+<text x="307.9" y="444" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#475569">5,491.2</text>
+<rect x="225" y="451" width="394.7" height="16" fill="#2563eb" rx="2"/>
+<text x="625.7" y="463" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">28,192.7 (+413.4%)</text>
+</svg>

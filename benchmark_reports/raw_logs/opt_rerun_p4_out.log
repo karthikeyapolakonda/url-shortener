@@ -1,0 +1,1 @@
+{"operation": "INSERT", "duration_ms": 5046.23, "statement_prefix": "INSERT INTO links (owner_id, domain_id, short_code, original_url, title, description, tags, password_hash, idempotency_k", "event": "database.slow_query", "level": "warning", "logger": "app.db.session", "timestamp": "2026-12-21T14:06:03.341866Z"}
