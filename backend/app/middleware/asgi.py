@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 from time import perf_counter
 from uuid import uuid4
 
@@ -23,6 +24,16 @@ _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"content-security-policy", b"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"),
 )
 _HSTS_HEADER = (b"strict-transport-security", b"max-age=31536000; includeSubDomains")
+
+
+_SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+
+
+def sanitize_request_id(raw: str | None, fallback: str) -> str:
+    """Prevent header reflection, log forging, and JSON injection via untrusted X-Request-Id."""
+    if raw and _SAFE_REQUEST_ID_RE.fullmatch(raw):
+        return raw
+    return fallback
 
 
 def _extract_header(scope: Scope, name: bytes) -> str | None:
@@ -102,10 +113,11 @@ class RequestContextASGIMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request_id = _extract_header(scope, b"x-request-id") or str(uuid4())
-        correlation_id = _extract_header(scope, b"x-correlation-id") or request_id
+        request_id = sanitize_request_id(_extract_header(scope, b"x-request-id"), str(uuid4()))
+        correlation_id = sanitize_request_id(_extract_header(scope, b"x-correlation-id"), request_id)
         traceparent = _extract_header(scope, b"traceparent")
-        trace_id = traceparent.split("-")[1] if (traceparent and traceparent.count("-") >= 3) else request_id
+        raw_trace = traceparent.split("-")[1] if (traceparent and traceparent.count("-") >= 3) else None
+        trace_id = sanitize_request_id(raw_trace, request_id)
 
         state = scope.setdefault("state", {})
         state["request_id"] = request_id

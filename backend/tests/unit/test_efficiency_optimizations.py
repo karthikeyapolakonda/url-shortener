@@ -186,12 +186,12 @@ async def test_streams_caches_group_throttles_reclaim_and_recovers_nogroup():
 async def test_singleflight_unblocks_waiters_before_slow_l2_set():
     l2_started = asyncio.Event()
     release_l2 = asyncio.Event()
-    orig_set = redis_cache_gateway.set
+    orig_set = redis_cache_gateway.set_if_unfenced
 
-    async def slow_set(key: str, value: object, ttl: int) -> None:
+    async def slow_set(key: str, fence_key: str, value: object, ttl: int) -> bool:
         l2_started.set()
         await release_l2.wait()
-        await orig_set(key, value, ttl)
+        return await orig_set(key, fence_key, value, ttl)
 
     async def loader() -> CachedLink:
         await asyncio.sleep(0.01)
@@ -203,7 +203,7 @@ async def test_singleflight_unblocks_waiters_before_slow_l2_set():
             expires_at_ts=datetime.now(UTC).timestamp() + 3600,
         )
 
-    with patch.object(redis_cache_gateway, "set", side_effect=slow_set):
+    with patch.object(redis_cache_gateway, "set_if_unfenced", side_effect=slow_set):
         leader = asyncio.create_task(resolve_link_singleflight("sfwait", loader))
         await asyncio.sleep(0.002)
         waiter = asyncio.create_task(resolve_link_singleflight("sfwait", loader))

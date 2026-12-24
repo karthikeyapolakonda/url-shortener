@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 
+from ...middleware.rate_limiter import rate_limiter
 from ...models import User
 from ...repositories.url_repository import URLRepository
 from ...schemas import CustomDomainCreate, CustomDomainOut
@@ -46,10 +47,12 @@ async def list_custom_domains(
 async def verify_custom_domain(
     domain_id: int,
     token: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     repo: URLRepository = Depends(get_repository),
 ) -> CustomDomainOut:
     """Confirm ownership token (in production, pair with DNS TXT lookup `_stub-verify.<domain>`)."""
+    await rate_limiter.check("login", request, subject=f"user:{current_user.id}:domain_verify")
     dom = await repo.get_owned_custom_domain(current_user.id, domain_id)
     if dom is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Domain not found")

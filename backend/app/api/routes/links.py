@@ -25,6 +25,7 @@ from ...schemas import (
 from ...services.qr_service import render_qr_code
 from ...services.url_service import URLService
 from ..dependencies import get_current_user, get_url_read_service, get_url_service
+from ..dependencies.auth import enforce_api_key_scope
 
 router = APIRouter(prefix="/links", tags=["links"])
 
@@ -37,6 +38,7 @@ async def shorten_url(
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_service),
 ) -> LinkOut:
+    enforce_api_key_scope(request, "links:write")
     await rate_limiter.check("create_link", request, subject=f"user:{current_user.id}")
     try:
         return await service.create_link(payload, current_user, idempotency_key=idempotency_key)
@@ -59,6 +61,7 @@ async def bulk_shorten_urls(
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_service),
 ) -> LinkBulkCreateOut:
+    enforce_api_key_scope(request, "links:write")
     await rate_limiter.check("create_link", request, subject=f"user:{current_user.id}")
     try:
         return await service.bulk_create_links(payload, current_user)
@@ -79,12 +82,14 @@ async def bulk_delete_urls(
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_service),
 ) -> LinkBulkDeleteOut:
+    enforce_api_key_scope(request, "links:write")
     await rate_limiter.check("delete_link", request, subject=f"user:{current_user.id}")
     return await service.bulk_delete_links(current_user.id, payload.short_codes)
 
 
 @router.get("", response_model=LinkListOut)
 async def get_links(
+    request: Request,
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     cursor: str | None = Query(None, description="Opaque keyset cursor for O(log N) deep pagination"),
@@ -98,6 +103,7 @@ async def get_links(
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_read_service),
 ) -> LinkListOut:
+    enforce_api_key_scope(request, "links:read")
     try:
         return await service.list_links(
             current_user.id,
@@ -119,9 +125,11 @@ async def get_links(
 @router.get("/{short_code}", response_model=LinkOut)
 async def get_link_stats(
     short_code: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_read_service),
 ) -> LinkOut:
+    enforce_api_key_scope(request, "links:read")
     try:
         return await service.get_link_stats(current_user.id, short_code)
     except ResourceNotFoundError as exc:
@@ -131,12 +139,14 @@ async def get_link_stats(
 @router.get("/{short_code}/qr")
 async def get_link_qr(
     short_code: str,
+    request: Request,
     format: str = Query("svg", pattern="^(svg|png)$"),
     size: int = Query(256, ge=64, le=1024),
     download: bool = Query(False),
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_read_service),
 ) -> Response:
+    enforce_api_key_scope(request, "links:read")
     try:
         link = await service.get_link_stats(current_user.id, short_code)
     except ResourceNotFoundError as exc:
@@ -157,6 +167,7 @@ async def update_link(
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_service),
 ) -> LinkOut:
+    enforce_api_key_scope(request, "links:write")
     await rate_limiter.check("update_link", request, subject=f"user:{current_user.id}")
     try:
         return await service.update_link(current_user.id, short_code, payload)
@@ -175,6 +186,7 @@ async def remove_link(
     current_user: User = Depends(get_current_user),
     service: URLService = Depends(get_url_service),
 ) -> None:
+    enforce_api_key_scope(request, "links:write")
     await rate_limiter.check("delete_link", request, subject=f"user:{current_user.id}")
     try:
         await service.delete_link(current_user.id, short_code)

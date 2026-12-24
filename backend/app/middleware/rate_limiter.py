@@ -29,12 +29,23 @@ def _limit_for_bucket(name: str) -> RateLimit:
     return limits[name]
 
 
+def extract_client_ip(forwarded_for: str | None, fallback_host: str) -> str:
+    """Resolve client IP from X-Forwarded-For using rightmost trusted proxy hops.
+
+    Nginx/Render append the peer IP on the right ($proxy_add_x_forwarded_for), so
+    reading parts[0] lets clients spoof arbitrary IPs to bypass rate limits.
+    """
+    if settings.trust_proxy_headers and forwarded_for:
+        parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+        if parts:
+            hops = max(1, settings.trusted_proxy_hops)
+            return parts[-hops] if len(parts) >= hops else parts[0]
+    return fallback_host
+
+
 def client_ip(request: Request) -> str:
-    if settings.trust_proxy_headers:
-        forwarded_for = request.headers.get("x-forwarded-for")
-        if forwarded_for:
-            return forwarded_for.split(",", maxsplit=1)[0].strip()
-    return request.client.host if request.client else "unknown"
+    fallback = request.client.host if request.client else "unknown"
+    return extract_client_ip(request.headers.get("x-forwarded-for"), fallback)
 
 
 class RateLimiter:

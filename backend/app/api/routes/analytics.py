@@ -3,37 +3,43 @@ import io
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from ...models import User
 from ...schemas import AnalyticsBreakdownOut, AnalyticsSummaryOut, PopularLinkOut, TimeSeriesPoint
 from ...services.analytics_service import AnalyticsService, analytics_buffer
 from ...utils.privacy import sanitize_csv_cell
 from ..dependencies import get_analytics_service, get_current_user, require_admin
+from ..dependencies.auth import enforce_api_key_scope
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 
 @router.get("/summary", response_model=AnalyticsSummaryOut)
 async def get_analytics_summary(
+    request: Request,
     top_limit: int = Query(5, ge=1, le=50),
     current_user: User = Depends(get_current_user),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> AnalyticsSummaryOut:
+    enforce_api_key_scope(request, "analytics:read")
     return await service.get_summary(current_user.id, top_limit=top_limit)
 
 
 @router.get("/popular", response_model=list[PopularLinkOut])
 async def get_popular_links(
+    request: Request,
     limit: int = Query(10, ge=1, le=100),
     current_user: User = Depends(get_current_user),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> list[PopularLinkOut]:
+    enforce_api_key_scope(request, "analytics:read")
     return await service.get_popular_links(current_user.id, limit=limit)
 
 
 @router.get("/timeseries", response_model=list[TimeSeriesPoint])
 async def get_timeseries(
+    request: Request,
     short_code: str | None = Query(None, max_length=32),
     start: datetime | None = Query(None),
     end: datetime | None = Query(None),
@@ -41,6 +47,7 @@ async def get_timeseries(
     current_user: User = Depends(get_current_user),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> list[TimeSeriesPoint]:
+    enforce_api_key_scope(request, "analytics:read")
     rows = await service.repo.get_timeseries(
         current_user.id,
         short_code=short_code,
@@ -53,6 +60,7 @@ async def get_timeseries(
 
 @router.get("/breakdown", response_model=AnalyticsBreakdownOut)
 async def get_breakdown(
+    request: Request,
     short_code: str | None = Query(None, max_length=32),
     start: datetime | None = Query(None),
     end: datetime | None = Query(None),
@@ -60,6 +68,7 @@ async def get_breakdown(
     current_user: User = Depends(get_current_user),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> AnalyticsBreakdownOut:
+    enforce_api_key_scope(request, "analytics:read")
     data = await service.repo.get_breakdown(
         current_user.id,
         short_code=short_code,
@@ -72,9 +81,11 @@ async def get_breakdown(
 
 @router.get("/export")
 async def export_analytics_csv(
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> Response:
+    enforce_api_key_scope(request, "analytics:read")
     rows = await service.repo.get_export_rows(current_user.id)
     buf = io.StringIO()
     writer = csv.writer(buf)

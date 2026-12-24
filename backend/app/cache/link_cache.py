@@ -37,6 +37,9 @@ logger = structlog.get_logger(__name__)
 
 _NEGATIVE_SENTINEL = "__MISSING__"
 LINK_KEY_PREFIX = "url:v1:link:"
+FENCE_KEY_PREFIX = "url:v1:fence:"
+INVALIDATION_FENCE_TTL_SECONDS = 15
+_MAX_EPOCH_ENTRIES = 50_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,15 +120,48 @@ class _TTLLRUCache:
 _l1_links = _TTLLRUCache(settings.l1_cache_max_size, track_evictions=True)
 _l1_users = _TTLLRUCache(settings.user_cache_max_size, track_evictions=False)
 _inflight_lookups: dict[str, asyncio.Future[CachedLink | None]] = {}
+_l1_epochs: OrderedDict[str, int] = OrderedDict()
+_l1_epoch_floor = 0
 
 _l1_stats = {"hits": 0, "negative_hits": 0, "misses": 0}
 _l2_stats = {"hits": 0, "negative_hits": 0, "misses": 0, "errors": 0}
 _singleflight_coalesced = 0
+_singleflight_leaders = 0
+_singleflight_fenced_skips = 0
 _l1_gauge_tick = 0
 
 
 def link_cache_key(short_code: str) -> str:
     return f"{LINK_KEY_PREFIX}{short_code}"
+
+
+def link_fence_key(short_code: str) -> str:
+    return f"{FENCE_KEY_PREFIX}{short_code}"
+
+
+def _key_epoch(short_code: str) -> int:
+    return _l1_epochs.get(short_code, _l1_epoch_floor)
+
+
+def _bump_local_epoch(short_codes: list[str]) -> None:
+    global _l1_epoch_floor
+    for code in short_codes:
+        next_val = max(_l1_epochs.get(code, _l1_epoch_floor), _l1_epoch_floor) + 1
+        _l1_epochs[code] = next_val
+        _l1_epochs.move_to_end(code)
+    while len(_l1_epochs) > _MAX_EPOCH_ENTRIES:
+        _, evicted_epoch = _l1_epochs.popitem(last=False)
+        if evicted_epoch > _l1_epoch_floor:
+            _l1_epoch_floor = evicted_epoch
+
+
+def get_singleflight_stats() -> dict[str, int]:
+    return {
+        "leaders": _singleflight_leaders,
+        "coalesced_waiters": _singleflight_coalesced,
+        "fenced_stale_skips": _singleflight_fenced_skips,
+        "active_inflight": len(_inflight_lookups),
+    }
 
 
 def _ttl_for_link(expires_at_ts: float | None) -> int:
@@ -232,6 +268,7 @@ async def get_cached_link(short_code: str) -> tuple[bool, CachedLink | None]:
     if not settings.redis_enabled:
         return False, None
 
+    epoch_before = _key_epoch(short_code)
     try:
         raw = await redis_cache_gateway.get(link_cache_key(short_code))
     except RedisUnavailableError:
@@ -253,7 +290,7 @@ async def get_cached_link(short_code: str) -> tuple[bool, CachedLink | None]:
     if parsed is _NEGATIVE_SENTINEL:
         _l2_stats["negative_hits"] += 1
         L2_NEG_HIT_COUNTER.inc()
-        if settings.l1_cache_enabled:
+        if settings.l1_cache_enabled and _key_epoch(short_code) == epoch_before:
             _l1_links.set(short_code, _NEGATIVE_SENTINEL, settings.l1_negative_cache_ttl_seconds)
             _maybe_update_l1_gauge()
         return True, None
@@ -265,17 +302,17 @@ async def get_cached_link(short_code: str) -> tuple[bool, CachedLink | None]:
 
     _l2_stats["hits"] += 1
     L2_HIT_COUNTER.inc()
-    if settings.l1_cache_enabled:
+    if settings.l1_cache_enabled and _key_epoch(short_code) == epoch_before:
         _l1_links.set(short_code, parsed, _l1_ttl_for_link(parsed.expires_at_ts))
         _maybe_update_l1_gauge()
     return True, parsed
 
 
-async def cache_link_entry(entry: CachedLink, *, skip_l1: bool = False) -> None:
+async def cache_link_entry(entry: CachedLink, *, skip_l1: bool = False, if_unfenced: bool = False) -> None:
     if not settings.cache_enabled:
         return
     if not entry.is_active:
-        await cache_negative_link(entry.short_code, skip_l1=skip_l1)
+        await cache_negative_link(entry.short_code, skip_l1=skip_l1, if_unfenced=if_unfenced)
         return
     if entry.expires_at_ts is not None and entry.expires_at_ts <= time.time():
         return
@@ -287,11 +324,20 @@ async def cache_link_entry(entry: CachedLink, *, skip_l1: bool = False) -> None:
     try:
         # Skip JSON round-trip overhead only for in-process memory fallback; real Redis always stores JSON.
         payload: Any = entry if redis_cache_gateway.is_memory else _serialize_cached_link(entry)
-        await redis_cache_gateway.set(
-            link_cache_key(entry.short_code),
-            payload,
-            _ttl_for_link(entry.expires_at_ts),
-        )
+        ttl = _ttl_for_link(entry.expires_at_ts)
+        if if_unfenced:
+            await redis_cache_gateway.set_if_unfenced(
+                link_cache_key(entry.short_code),
+                link_fence_key(entry.short_code),
+                payload,
+                ttl,
+            )
+        else:
+            await redis_cache_gateway.set(
+                link_cache_key(entry.short_code),
+                payload,
+                ttl,
+            )
     except RedisUnavailableError:
         return
     except Exception as exc:
@@ -310,7 +356,7 @@ async def cache_link(link: Link) -> None:
     await cache_link_entry(entry)
 
 
-async def cache_negative_link(short_code: str, *, skip_l1: bool = False) -> None:
+async def cache_negative_link(short_code: str, *, skip_l1: bool = False, if_unfenced: bool = False) -> None:
     if not settings.cache_enabled:
         return
     if not skip_l1 and settings.l1_cache_enabled:
@@ -319,11 +365,19 @@ async def cache_negative_link(short_code: str, *, skip_l1: bool = False) -> None
     if not settings.redis_enabled:
         return
     try:
-        await redis_cache_gateway.set(
-            link_cache_key(short_code),
-            _NEGATIVE_SENTINEL,
-            settings.redis_negative_cache_ttl_seconds,
-        )
+        if if_unfenced:
+            await redis_cache_gateway.set_if_unfenced(
+                link_cache_key(short_code),
+                link_fence_key(short_code),
+                _NEGATIVE_SENTINEL,
+                settings.redis_negative_cache_ttl_seconds,
+            )
+        else:
+            await redis_cache_gateway.set(
+                link_cache_key(short_code),
+                _NEGATIVE_SENTINEL,
+                settings.redis_negative_cache_ttl_seconds,
+            )
     except RedisUnavailableError:
         return
     except Exception as exc:
@@ -331,9 +385,11 @@ async def cache_negative_link(short_code: str, *, skip_l1: bool = False) -> None
 
 
 def evict_local_l1(short_codes: list[str]) -> None:
-    """Evict keys from this replica's L1 cache only (used by Pub/Sub listener)."""
+    """Evict keys from this replica's L1 cache and bump local fence epochs."""
+    _bump_local_epoch(short_codes)
     for code in short_codes:
         _l1_links.delete(code)
+        _inflight_lookups.pop(code, None)
     CACHE_L1_ENTRIES.set(len(_l1_links))
 
 
@@ -379,12 +435,18 @@ async def cache_links_batch(links: list[Link]) -> None:
 
 
 async def invalidate_link_cache(short_code: str) -> None:
+    _bump_local_epoch([short_code])
     _l1_links.delete(short_code)
+    _inflight_lookups.pop(short_code, None)
     CACHE_L1_ENTRIES.set(len(_l1_links))
     if not settings.redis_enabled:
         return
     try:
-        await redis_cache_gateway.delete(link_cache_key(short_code))
+        await redis_cache_gateway.delete_and_fence(
+            link_cache_key(short_code),
+            link_fence_key(short_code),
+            INVALIDATION_FENCE_TTL_SECONDS,
+        )
     except RedisUnavailableError:
         return
     except Exception as exc:
@@ -399,7 +461,10 @@ async def invalidate_link_caches(short_codes: list[str]) -> None:
     if not settings.redis_enabled:
         return
     try:
-        await redis_cache_gateway.delete_many([link_cache_key(code) for code in short_codes])
+        await redis_cache_gateway.delete_many_and_fence(
+            [(link_cache_key(code), link_fence_key(code)) for code in short_codes],
+            INVALIDATION_FENCE_TTL_SECONDS,
+        )
     except RedisUnavailableError:
         return
     except Exception as exc:
@@ -411,8 +476,8 @@ async def resolve_link_singleflight(
     short_code: str,
     loader: Callable[[], Awaitable[CachedLink | None]],
 ) -> CachedLink | None:
-    """Coalesce concurrent cache misses for the same short_code into 1 DB query."""
-    global _singleflight_coalesced
+    """Coalesce concurrent cache misses for the same short_code into 1 DB query with invalidation fencing."""
+    global _singleflight_coalesced, _singleflight_leaders, _singleflight_fenced_skips
     if not settings.cache_enabled:
         return await loader()
 
@@ -425,28 +490,37 @@ async def resolve_link_singleflight(
     loop = asyncio.get_running_loop()
     future: asyncio.Future[CachedLink | None] = loop.create_future()
     _inflight_lookups[short_code] = future
+    _singleflight_leaders += 1
+    epoch_before = _key_epoch(short_code)
     try:
         entry = await loader()
+        stale = _key_epoch(short_code) != epoch_before
+        if stale:
+            # A delete/update/invalidation occurred while loader() was in flight; never resurrect stale data.
+            _singleflight_fenced_skips += 1
+            future.set_result(entry)
+            return entry
         if entry is None or not entry.is_active:
             if settings.l1_cache_enabled:
                 _l1_links.set(short_code, _NEGATIVE_SENTINEL, settings.l1_negative_cache_ttl_seconds)
                 _maybe_update_l1_gauge()
             # Unblock coalesced waiters once L1 is populated instead of stalling them on L2 Redis SET
             future.set_result(entry)
-            await cache_negative_link(short_code, skip_l1=True)
+            await cache_negative_link(short_code, skip_l1=True, if_unfenced=True)
         else:
             if settings.l1_cache_enabled and (entry.expires_at_ts is None or entry.expires_at_ts > time.time()):
                 _l1_links.set(short_code, entry, _l1_ttl_for_link(entry.expires_at_ts))
                 _maybe_update_l1_gauge()
             future.set_result(entry)
-            await cache_link_entry(entry, skip_l1=True)
+            await cache_link_entry(entry, skip_l1=True, if_unfenced=True)
         return entry
     except BaseException as exc:
         if not future.done():
             future.set_exception(exc)
         raise
     finally:
-        _inflight_lookups.pop(short_code, None)
+        if _inflight_lookups.get(short_code) is future:
+            _inflight_lookups.pop(short_code, None)
 
 
 def get_cached_user(email: str) -> CachedUser | None:

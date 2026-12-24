@@ -18,6 +18,7 @@ _TABLET_RE = re.compile(r"(ipad|tablet|kindle|playbook|silk)", re.I)
 _MOBILE_RE = re.compile(r"(mobile|iphone|ipod|android|windows phone)", re.I)
 _SUSPICIOUS_PATTERNS = (
     re.compile(r"^https?://[^/]*@", re.I),  # userinfo@host phishing trick
+    re.compile(r"^https?://[^/]*\\", re.I),  # backslash authority open-redirect trick
     re.compile(r"(javascript:|data:|vbscript:|file:)", re.I),
     re.compile(r"%00|\\x00", re.I),
 )
@@ -125,7 +126,7 @@ def detect_suspicious_url(url_str: str) -> str | None:
     if parsed.username or parsed.password:
         return "Credentials embedded in destination URLs are not allowed"
     host = (parsed.hostname or "").lower()
-    if host in {"metadata.google.internal", "169.254.169.254"}:
+    if host in {"metadata.google.internal", "metadata.azure.com", "169.254.169.254", "169.254.170.2", "fd00:ec2::254"}:
         return "Destination host is blocked"
     if host.startswith("xn--") and len(host) > 40:
         return "Suspicious punycode destination host"

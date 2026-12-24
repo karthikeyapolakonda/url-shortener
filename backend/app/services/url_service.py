@@ -306,9 +306,8 @@ class URLService:
         )
         if updated is None:
             raise ConflictError("Link was modified concurrently; reload and retry")
+        # Pure delete-on-write invalidation avoids concurrent update-vs-delete cache resurrection.
         await invalidate_link_cache(short_code)
-        if updated.is_active:
-            await cache_link(updated)
         return _build_link_out(updated, self.buffer)
 
     async def delete_link(self, owner_id: int, short_code: str) -> None:
@@ -318,14 +317,21 @@ class URLService:
         await self.repo.delete_link(link)
         await invalidate_link_cache(short_code)
 
-    async def verify_link_password(self, short_code: str, password: str) -> tuple[bool, str | None]:
+    async def verify_link_password_status(self, short_code: str, password: str) -> tuple[str, str | None]:
+        """Return (status, original_url) where status in {'ok', 'expired', 'invalid'}."""
         link = await self.repo.get_link_by_code(short_code)
         if link is None or not link.is_active:
-            return False, None
+            return "invalid", None
+        if link.expires_at is not None and as_utc(link.expires_at) <= utc_now():
+            return "expired", None
         if not link.password_hash:
-            return True, link.original_url
+            return "ok", link.original_url
         ok = await verify_password_async(password, link.password_hash)
-        return (True, link.original_url) if ok else (False, None)
+        return ("ok", link.original_url) if ok else ("invalid", None)
+
+    async def verify_link_password(self, short_code: str, password: str) -> tuple[bool, str | None]:
+        status_name, target_url = await self.verify_link_password_status(short_code, password)
+        return (status_name == "ok", target_url)
 
 
 async def prewarm_top_links(limit: int | None = None) -> int:

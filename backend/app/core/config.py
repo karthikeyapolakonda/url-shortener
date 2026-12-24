@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     frontend_origins: list[str] = ["http://localhost:3000"]
     trusted_hosts: list[str] = ["*"]
     trust_proxy_headers: bool = False
+    trusted_proxy_hops: int = Field(default=1, ge=1, le=10)
     trusted_geo_country_header: str | None = None
     max_request_body_bytes: int = Field(default=1_048_576, ge=1024, le=50_000_000)
 

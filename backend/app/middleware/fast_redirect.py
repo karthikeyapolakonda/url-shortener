@@ -28,6 +28,8 @@ from ..monitoring.metrics import (
     REQUESTS_IN_FLIGHT,
 )
 from ..services.url_service import resolve_redirect
+from .asgi import sanitize_request_id
+from .rate_limiter import extract_client_ip
 
 _PASSTHROUGH_EXACT = frozenset(
     {"", "api", "docs", "redoc", "openapi.json", "health", "metrics", "favicon.ico", "static", "admin"}
@@ -131,12 +133,10 @@ class FastRedirectASGIMiddleware:
 
         try:
             req_id, xff, ua, ref = _extract_request_headers(scope)
-            request_id = req_id or f"{_REQ_ID_PREFIX}{next(_REQ_ID_SEQ):x}"
-            if settings.trust_proxy_headers and xff:
-                ip = xff.split(",", maxsplit=1)[0].strip()
-            else:
-                client = scope.get("client")
-                ip = client[0] if client else "unknown"
+            request_id = sanitize_request_id(req_id, f"{_REQ_ID_PREFIX}{next(_REQ_ID_SEQ):x}")
+            client = scope.get("client")
+            fallback_ip = client[0] if client else "unknown"
+            ip = extract_client_ip(xff, fallback_ip)
 
             # Keep cache-control header live without re-encoding on every redirect
             cc_raw = settings.redirect_cache_control

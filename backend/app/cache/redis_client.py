@@ -38,6 +38,15 @@ end
 return {current, ttl}
 """
 
+# Atomic cache-fill fence: prevents slow cold DB lookups from resurrecting recently deleted/updated keys.
+_SET_IF_UNFENCED_LUA = """
+if redis.call('EXISTS', KEYS[2]) == 1 then
+  return 0
+end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+return 1
+"""
+
 
 class InMemoryRedis:
     """Bounded in-memory Redis fallback supporting KV, Lua-like counters, HLL, and Streams."""
@@ -94,6 +103,13 @@ class InMemoryRedis:
         else:
             self._expires_at.pop(key, None)
         self._evict_if_full()
+        return True
+
+    async def set_if_unfenced(self, key: str, fence_key: str, value: Any, ex: int) -> bool:
+        self._prune_key(fence_key)
+        if fence_key in self._values:
+            return False
+        await self.set(key, value, ex=ex)
         return True
 
     async def release_lock(self, key: str, owner: str) -> bool:
@@ -328,6 +344,7 @@ class RedisGateway:
         self._pool: redis.ConnectionPool | None = None
         self._incr_script: Any | None = None
         self._release_lock_script: Any | None = None
+        self._set_if_unfenced_script: Any | None = None
         self._breaker = _CircuitBreaker(
             threshold=settings.redis_circuit_breaker_threshold,
             cooldown_seconds=settings.redis_circuit_breaker_cooldown_seconds,
@@ -373,6 +390,7 @@ class RedisGateway:
                 self._client = redis.Redis(connection_pool=self._pool)
                 self._incr_script = self._client.register_script(_ATOMIC_INCR_EXPIRE_LUA)
                 self._release_lock_script = self._client.register_script(_RELEASE_LOCK_LUA)
+                self._set_if_unfenced_script = self._client.register_script(_SET_IF_UNFENCED_LUA)
         return self._client
 
     def create_pubsub_client(self) -> Any | None:
@@ -412,6 +430,60 @@ class RedisGateway:
         self._ensure_available()
         try:
             await self.client.set(key, value, ex=ttl_seconds)
+            self._breaker.record_success()
+        except Exception:
+            self._breaker.record_failure()
+            raise
+
+    async def set_if_unfenced(self, key: str, fence_key: str, value: Any, ttl_seconds: int) -> bool:
+        self._ensure_available()
+        try:
+            client = self.client
+            if isinstance(client, InMemoryRedis):
+                written = await client.set_if_unfenced(key, fence_key, value, ex=ttl_seconds)
+            elif self._set_if_unfenced_script is not None:
+                written = bool(await self._set_if_unfenced_script(keys=[key, fence_key], args=[value, ttl_seconds]))
+            else:
+                written = False
+            self._breaker.record_success()
+            return bool(written)
+        except Exception:
+            self._breaker.record_failure()
+            raise
+
+    async def delete_and_fence(self, key: str, fence_key: str, fence_ttl_seconds: int = 15) -> None:
+        self._ensure_available()
+        try:
+            client = self.client
+            if isinstance(client, InMemoryRedis):
+                await client.delete(key)
+                await client.set(fence_key, "1", ex=fence_ttl_seconds)
+            else:
+                async with client.pipeline(transaction=True) as pipe:
+                    pipe.delete(key)
+                    pipe.set(fence_key, "1", ex=fence_ttl_seconds)
+                    await pipe.execute()
+            self._breaker.record_success()
+        except Exception:
+            self._breaker.record_failure()
+            raise
+
+    async def delete_many_and_fence(self, pairs: list[tuple[str, str]], fence_ttl_seconds: int = 15) -> None:
+        if not pairs:
+            return
+        self._ensure_available()
+        try:
+            client = self.client
+            if isinstance(client, InMemoryRedis):
+                for key, fence_key in pairs:
+                    await client.delete(key)
+                    await client.set(fence_key, "1", ex=fence_ttl_seconds)
+            else:
+                async with client.pipeline(transaction=True) as pipe:
+                    pipe.delete(*(k for k, _ in pairs))
+                    for _, fence_key in pairs:
+                        pipe.set(fence_key, "1", ex=fence_ttl_seconds)
+                    await pipe.execute()
             self._breaker.record_success()
         except Exception:
             self._breaker.record_failure()
@@ -701,6 +773,7 @@ class RedisGateway:
         self._pool = None
         self._incr_script = None
         self._release_lock_script = None
+        self._set_if_unfenced_script = None
         self._breaker = _CircuitBreaker(
             threshold=settings.redis_circuit_breaker_threshold,
             cooldown_seconds=settings.redis_circuit_breaker_cooldown_seconds,
@@ -717,6 +790,7 @@ class RedisGateway:
             self._pool = None
         self._incr_script = None
         self._release_lock_script = None
+        self._set_if_unfenced_script = None
 
 
 redis_cache_gateway = RedisGateway(lambda: settings.effective_redis_cache_url, name="cache")

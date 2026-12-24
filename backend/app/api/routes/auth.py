@@ -27,6 +27,7 @@ from ...schemas import (
 )
 from ...services.auth_service import AuthService
 from ..dependencies import get_auth_service, get_current_user
+from ..dependencies.auth import require_bearer_jwt
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -110,8 +111,10 @@ async def request_password_reset(
 @router.post("/password-reset/confirm")
 async def confirm_password_reset(
     payload: PasswordResetConfirm,
+    request: Request,
     service: AuthService = Depends(get_auth_service),
 ) -> dict[str, str]:
+    await rate_limiter.check("login", request)
     try:
         await service.confirm_password_reset(payload.token, payload.new_password)
     except InvalidCredentialsError as exc:
@@ -121,9 +124,11 @@ async def confirm_password_reset(
 
 @router.post("/verify-email/request")
 async def request_email_verification(
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: AuthService = Depends(get_auth_service),
 ) -> dict[str, Any]:
+    require_bearer_jwt(request)
     raw = await service.request_email_verification(current_user)
     out: dict[str, Any] = {"message": "Verification token issued."}
     if settings.expose_dev_tokens:
@@ -134,8 +139,10 @@ async def request_email_verification(
 @router.post("/verify-email/confirm")
 async def confirm_email_verification(
     payload: EmailVerifyConfirm,
+    request: Request,
     service: AuthService = Depends(get_auth_service),
 ) -> dict[str, str]:
+    await rate_limiter.check("login", request)
     try:
         await service.confirm_email_verification(payload.token)
     except InvalidCredentialsError as exc:
@@ -151,26 +158,32 @@ async def read_current_user(current_user: User = Depends(get_current_user)) -> U
 @router.post("/api-keys", response_model=APIKeyCreatedOut, status_code=status.HTTP_201_CREATED)
 async def create_api_key(
     payload: APIKeyCreate,
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: AuthService = Depends(get_auth_service),
 ) -> APIKeyCreatedOut:
+    require_bearer_jwt(request)
     return await service.create_api_key(current_user, payload)
 
 
 @router.get("/api-keys", response_model=list[APIKeyOut])
 async def list_api_keys(
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: AuthService = Depends(get_auth_service),
 ) -> list[APIKeyOut]:
+    require_bearer_jwt(request)
     return await service.list_api_keys(current_user)
 
 
 @router.post("/api-keys/{key_id}/rotate", response_model=APIKeyCreatedOut)
 async def rotate_api_key(
     key_id: int,
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: AuthService = Depends(get_auth_service),
 ) -> APIKeyCreatedOut:
+    require_bearer_jwt(request)
     try:
         return await service.rotate_api_key(current_user, key_id)
     except ResourceNotFoundError as exc:
@@ -180,9 +193,11 @@ async def rotate_api_key(
 @router.delete("/api-keys/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def revoke_api_key(
     key_id: int,
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: AuthService = Depends(get_auth_service),
 ) -> None:
+    require_bearer_jwt(request)
     try:
         await service.revoke_api_key(current_user, key_id)
     except ResourceNotFoundError as exc:

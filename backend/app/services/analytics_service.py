@@ -192,15 +192,23 @@ async def persist_events_idempotently(
     batch: list[PendingClickEvent],
     *,
     force_raw: bool = False,
+    session: Any | None = None,
+    auto_commit: bool = True,
 ) -> tuple[int, int, int]:
     """Persist events transactionally with event_id deduplication.
 
+    When `session` is supplied (e.g., PostgreSQL outbox FOR UPDATE SKIP LOCKED transaction),
+    reuses that connection and skips committing unless `auto_commit=True` so outbox consumption
+    is atomic and cannot deadlock the connection pool.
     Returns (persisted_clicks, deduplicated_events, missing_link_skipped).
     """
     if not batch:
         return 0, 0, 0
 
-    async with AsyncSessionLocal() as db:
+    from contextlib import nullcontext
+
+    ctx = nullcontext(session) if session is not None else AsyncSessionLocal()
+    async with ctx as db:
         repo = URLRepository(db)
         dialect = db.get_bind().dialect.name
         missing_codes = {ev.short_code for ev in batch if ev.link_id is None}
@@ -264,7 +272,7 @@ async def persist_events_idempotently(
                 "country": ev.country,
             }
 
-        async def _commit_subset(valid_ids: set[int] | None) -> tuple[int, int, int]:
+        async def _commit_subset(valid_ids: set[int] | None, *, do_commit: bool) -> tuple[int, int, int]:
             deltas: Counter[int] = Counter()
             rollup_deltas: Counter[tuple[int, datetime]] = Counter()
             unique_seen: set[tuple[int, datetime, str]] = set()
@@ -368,14 +376,20 @@ async def persist_events_idempotently(
                 )
             if settings.analytics_rollup_enabled and rollup_deltas:
                 await _upsert_rollups(db, rollup_deltas, unique_deltas)
-            await db.commit()
+            if do_commit:
+                await db.commit()
             return persisted, local_deduped, skipped
 
         try:
-            persisted, local_deduped, skipped = await _commit_subset(None)
+            if not auto_commit and session is not None:
+                async with db.begin_nested():
+                    persisted, local_deduped, skipped = await _commit_subset(None, do_commit=False)
+            else:
+                persisted, local_deduped, skipped = await _commit_subset(None, do_commit=auto_commit)
             deduped += local_deduped
         except IntegrityError:
-            await db.rollback()
+            if auto_commit or session is None:
+                await db.rollback()
             existing_ids = await repo.filter_existing_link_ids({int(c) for c in candidate_ids if c is not None})
             if not existing_ids:
                 return 0, deduped, len(new_events)
@@ -390,7 +404,11 @@ async def persist_events_idempotently(
                     new_events = [e for e in new_events if e.event_id not in now_seen]
                 if not new_events:
                     return 0, deduped, 0
-            persisted, local_deduped, skipped = await _commit_subset(existing_ids)
+            if not auto_commit and session is not None:
+                async with db.begin_nested():
+                    persisted, local_deduped, skipped = await _commit_subset(existing_ids, do_commit=False)
+            else:
+                persisted, local_deduped, skipped = await _commit_subset(existing_ids, do_commit=auto_commit)
             deduped += local_deduped
 
         return persisted, deduped, skipped
@@ -787,6 +805,19 @@ class ClickAnalyticsBuffer:
         for eid, fields in messages:
             raw = fields.get("payload")
             if not raw:
+                self._dead_lettered_total += 1
+                await record_dead_letter(
+                    build_click_event(
+                        link_id=None,
+                        short_code=fields.get("short_code", "unknown"),
+                        ip_address=None,
+                        user_agent=None,
+                        referer=None,
+                        event_id=fields.get("event_id") or eid,
+                    ),
+                    source_backend="streams",
+                    last_error="Missing stream payload",
+                )
                 bad_ids.append(eid)
                 continue
             try:
@@ -823,6 +854,7 @@ class ClickAnalyticsBuffer:
             self._retries_total += len(events)
             ANALYTICS_RETRIES_TOTAL.inc(len(events))
             to_ack_dlq: list[str] = []
+            dlq_events: list[PendingClickEvent] = []
             for msg_id, ev in zip(valid_ids, events, strict=False):
                 cnt = self._stream_retries.get(msg_id, 0) + 1
                 self._stream_retries[msg_id] = cnt
@@ -832,9 +864,11 @@ class ClickAnalyticsBuffer:
                     self._dead_lettered_total += 1
                     self._stream_retries.pop(msg_id, None)
                     to_ack_dlq.append(msg_id)
+                    dlq_events.append(ev)
             if to_ack_dlq:
                 await redis_streams_gateway.xack(stream, group, to_ack_dlq)
-            self._decrement_pending(events[: len(to_ack_dlq)])
+            if dlq_events:
+                self._decrement_pending(dlq_events)
             logger.warning("analytics.streams_flush_failed", error_type=type(exc).__name__, batch_size=len(events))
             return 0
 
@@ -924,7 +958,16 @@ class ClickAnalyticsBuffer:
 
         started = perf_counter()
         try:
-            persisted, deduped, _skipped = await persist_events_idempotently(events)
+            if lock_db is not None:
+                # Reuse the FOR UPDATE SKIP LOCKED transaction to prevent pool deadlock
+                # and make click persistence + outbox marking strictly atomic on PostgreSQL.
+                persisted, deduped, _skipped = await persist_events_idempotently(
+                    events,
+                    session=lock_db,
+                    auto_commit=False,
+                )
+            else:
+                persisted, deduped, _skipped = await persist_events_idempotently(events)
         except Exception as exc:
             self._flush_errors += 1
             ANALYTICS_RETRIES_TOTAL.inc(len(row_ids))
@@ -936,7 +979,15 @@ class ClickAnalyticsBuffer:
                     new_attempts = row.attempts + 1
                     if new_attempts >= settings.analytics_max_retries:
                         ev.attempts = new_attempts
-                        await record_dead_letter(ev, source_backend="outbox", last_error=msg)
+                        try:
+                            await record_dead_letter(ev, source_backend="outbox", last_error=msg)
+                        except Exception as dlq_exc:
+                            logger.warning(
+                                "analytics.dlq_write_failed",
+                                event_id=ev.event_id,
+                                error_type=type(dlq_exc).__name__,
+                            )
+                            continue
                         await target_db.execute(
                             update(AnalyticsOutbox)
                             .where(AnalyticsOutbox.id == row.id)
@@ -962,6 +1013,8 @@ class ClickAnalyticsBuffer:
                 await target_db.commit()
 
             if lock_db is not None:
+                # Reset aborted PostgreSQL transaction state before recording retry metadata.
+                await lock_db.rollback()
                 await _record_retries(lock_db)
             else:
                 async with AsyncSessionLocal() as db:

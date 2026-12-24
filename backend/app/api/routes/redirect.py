@@ -87,8 +87,11 @@ async def redirect_to_url(
         )
     if outcome == "password_required":
         if password:
-            ok, unlocked_url = await service.verify_link_password(short_code, password)
-            if ok and unlocked_url:
+            await rate_limiter.check("login", request)
+            pw_status, unlocked_url = await service.verify_link_password_status(short_code, password)
+            if pw_status == "expired":
+                return HTMLResponse(content=_EXPIRED_BYTES, status_code=410)
+            if pw_status == "ok" and unlocked_url:
                 await analytics_buffer.ingest_event(
                     link_id=None,
                     short_code=short_code,
@@ -117,8 +120,10 @@ async def unlock_protected_link(
     service: URLService = Depends(get_url_service),
 ):
     await rate_limiter.check("login", request)
-    ok, target_url = await service.verify_link_password(short_code, password)
-    if ok and target_url:
+    pw_status, target_url = await service.verify_link_password_status(short_code, password)
+    if pw_status == "expired":
+        return HTMLResponse(content=_EXPIRED_BYTES, status_code=410)
+    if pw_status == "ok" and target_url:
         await analytics_buffer.ingest_event(
             link_id=None,
             short_code=short_code,
