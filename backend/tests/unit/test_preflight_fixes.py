@@ -91,6 +91,15 @@ def test_redis_url_separation_and_fallback():
     assert s_split.effective_redis_cache_url == "redis://redis-cache:6379/0"
     assert s_split.effective_redis_streams_url == "redis://redis-streams:6379/0"
 
+    # Single hosted Redis instance (only REDIS_CACHE_URL set) must not fall back to localhost
+    s_single = Settings(
+        _env_file=None,
+        redis_cache_url="rediss://default:tok@example.upstash.io:6379",
+        redis_streams_url=None,
+    )
+    assert s_single.effective_redis_cache_url == "rediss://default:tok@example.upstash.io:6379"
+    assert s_single.effective_redis_streams_url == "rediss://default:tok@example.upstash.io:6379"
+
 
 def test_asyncpg_database_url_normalizes_neon_and_render_params():
     s_neon = Settings(

@@ -182,11 +182,11 @@ class Settings(BaseSettings):
 
     @property
     def effective_redis_cache_url(self) -> str:
-        return self.redis_cache_url or self.redis_url
+        return self.redis_cache_url or self.redis_streams_url or self.redis_url
 
     @property
     def effective_redis_streams_url(self) -> str:
-        return self.redis_streams_url or self.redis_url
+        return self.redis_streams_url or self.redis_cache_url or self.redis_url
 
     @model_validator(mode="after")
     def validate_production_secret(self) -> "Settings":

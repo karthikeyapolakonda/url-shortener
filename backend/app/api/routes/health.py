@@ -50,14 +50,25 @@ async def live() -> HealthCheck:
     return HealthCheck(status="ok", checks={"application": "ok"})
 
 
+async def _check_redis_streams_standalone() -> str | None:
+    if not settings.redis_enabled:
+        return "disabled"
+    if settings.analytics_backend != "streams":
+        return "not_used"
+    if settings.effective_redis_streams_url == settings.effective_redis_cache_url:
+        return None
+    return await _check_redis_instance(redis_streams_gateway)
+
+
 @router.get("/health/ready", response_model=HealthCheck)
 async def ready(response: Response) -> HealthCheck:
-    db_status, read_db_status, redis_cache_status, redis_streams_status = await asyncio.gather(
+    db_status, read_db_status, redis_cache_status, streams_opt = await asyncio.gather(
         _check_db(),
         _check_read_db(),
         _check_redis_instance(redis_cache_gateway),
-        _check_redis_instance(redis_streams_gateway),
+        _check_redis_streams_standalone(),
     )
+    redis_streams_status = redis_cache_status if streams_opt is None else streams_opt
     checks: dict[str, str] = {
         "database": db_status,
         "read_replica": read_db_status,
