@@ -96,8 +96,10 @@ fi
 
 mkdir -p "${RAW_DIR}" "${DATA_DIR}" "${LOCUST_OUT_DIR}"
 # Least-privilege permissions compatible with locustio/locust non-root UID 1000 & runner read access
-if chown 1000:1000 "${LOCUST_OUT_DIR}" 2>/dev/null || sudo -n chown 1000:1000 "${LOCUST_OUT_DIR}" 2>/dev/null; then
+if chown 1000:1000 "${LOCUST_OUT_DIR}" 2>/dev/null; then
   chmod 0755 "${LOCUST_OUT_DIR}"
+elif sudo -n chown 1000:1000 "${LOCUST_OUT_DIR}" 2>/dev/null; then
+  sudo -n chmod 0755 "${LOCUST_OUT_DIR}"
 else
   chmod 0775 "${LOCUST_OUT_DIR}" 2>/dev/null || chmod 0777 "${LOCUST_OUT_DIR}"
 fi
