@@ -443,3 +443,67 @@ async def test_outbox_idle_backoff_and_immediate_wake(monkeypatch: pytest.Monkey
     assert await buf._wait_outbox_idle(5.0) is True
     await waker
     assert not buf._outbox_wake.is_set()
+
+
+async def test_redis_gateway_uses_blocking_pool_and_handles_burst_without_max_connections_error(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Regression test for CI run 51741756443: 400 concurrent callers on max_connections=100."""
+    import asyncio
+
+    import redis.asyncio as aioredis
+    from redis.exceptions import MaxConnectionsError
+
+    from app.cache.redis_client import RedisGateway
+
+    monkeypatch.setattr(settings, "redis_cache_url", "redis://127.0.0.1:6379/0")
+    gw = RedisGateway(url_getter=lambda: settings.redis_cache_url, name="cache")
+    _ = gw.client
+    assert isinstance(gw._pool, aioredis.BlockingConnectionPool)
+    assert gw._pool.max_connections == settings.redis_max_connections
+    assert gw._pool.timeout == max(2.0, settings.redis_socket_timeout_seconds * 2)
+    await gw.close()
+
+    class _NoopConn(aioredis.Connection):
+        @property
+        def is_connected(self) -> bool:
+            return True
+
+        async def connect(self) -> None:
+            await asyncio.sleep(0)
+
+        async def connect_check_health(self, check_health: bool = True, retry_socket_connect: bool = True) -> None:
+            _ = (check_health, retry_socket_connect)
+            await asyncio.sleep(0)
+
+        async def can_read(self) -> bool:
+            return False
+
+        async def can_read_destructive(self) -> bool:
+            return False
+
+        async def check_health(self) -> None:
+            return None
+
+        async def disconnect(self, nowait: bool = False) -> None:
+            _ = nowait
+
+    async def _run_burst(pool: aioredis.ConnectionPool) -> list[BaseException | None]:
+        async def _op() -> None:
+            conn = await pool.get_connection()
+            try:
+                await asyncio.sleep(0.01)
+            finally:
+                await pool.release(conn)
+
+        return await asyncio.gather(*(_op() for _ in range(400)), return_exceptions=True)
+
+    # Confirm old non-blocking ConnectionPool reproduces MaxConnectionsError at 4x oversubscription
+    nb_pool = aioredis.ConnectionPool(connection_class=_NoopConn, max_connections=100)
+    nb_res = await _run_burst(nb_pool)
+    assert sum(1 for r in nb_res if isinstance(r, MaxConnectionsError)) > 0
+
+    # Confirm BlockingConnectionPool queues cleanly with zero errors across all 400 callers
+    b_pool = aioredis.BlockingConnectionPool(connection_class=_NoopConn, max_connections=100, timeout=5.0)
+    b_res = await _run_burst(b_pool)
+    assert [r for r in b_res if isinstance(r, BaseException)] == []
