@@ -54,7 +54,7 @@ async def main() -> None:
     from app.models import Link, User
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    email = os.environ.get("BENCH_USER_EMAIL", "phase11-bench@example.local")
+    email = os.environ.get("BENCH_USER_EMAIL", "phase11-bench@example.com")
     password = os.environ.get("BENCH_USER_PASSWORD") or f"P11!{secrets.token_hex(12)}"
 
     async with AsyncSessionLocal() as db:
