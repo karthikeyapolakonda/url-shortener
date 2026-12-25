@@ -507,3 +507,46 @@ async def test_redis_gateway_uses_blocking_pool_and_handles_burst_without_max_co
     b_pool = aioredis.BlockingConnectionPool(connection_class=_NoopConn, max_connections=100, timeout=5.0)
     b_res = await _run_burst(b_pool)
     assert [r for r in b_res if isinstance(r, BaseException)] == []
+
+
+def test_settings_parses_env_example_with_compose_overrides(monkeypatch: pytest.MonkeyPatch):
+    """Regression test for CI run 51764380229: api env_file=./backend/.env.example crashed Settings()."""
+    from pathlib import Path
+
+    from app.core.config import Settings
+
+    env_example = Path(__file__).resolve().parents[2] / ".env.example"
+    for raw_line in env_example.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        monkeypatch.setenv(key.strip(), value.strip())
+
+    # Apply docker-compose.yml api production overrides
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("STRICT_INFRA_MODE", "true")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://postgres:testpw@pgbouncer:5432/url_shortener")
+    monkeypatch.setenv("READ_DATABASE_URL", "")
+    monkeypatch.setenv("DB_USE_PGBOUNCER", "true")
+    monkeypatch.setenv("DB_USE_NULL_POOL", "true")
+    monkeypatch.setenv("JWT_SECRET_KEY", "x" * 64)
+    monkeypatch.setenv("ANALYTICS_IP_HASH_SALT", "y" * 32)
+    monkeypatch.setenv("EXPOSE_DEV_TOKENS", "false")
+
+    parsed = Settings(_env_file=None)
+    assert parsed.frontend_origins == ["http://localhost:3000"]
+    assert parsed.trusted_hosts == ["*"]
+    assert parsed.db_statement_cache_size is None
+    assert parsed.analytics_consumer_name.startswith("worker-")
+
+    # Verify comma-separated, JSON array, explicit int, and explicit consumer name still work
+    monkeypatch.setenv("FRONTEND_ORIGINS", "https://a.example, https://b.example")
+    monkeypatch.setenv("TRUSTED_HOSTS", '["api.example.com", "localhost"]')
+    monkeypatch.setenv("DB_STATEMENT_CACHE_SIZE", "0")
+    monkeypatch.setenv("ANALYTICS_CONSUMER_NAME", "analytics-worker-9")
+    parsed_custom = Settings(_env_file=None)
+    assert parsed_custom.frontend_origins == ["https://a.example", "https://b.example"]
+    assert parsed_custom.trusted_hosts == ["api.example.com", "localhost"]
+    assert parsed_custom.db_statement_cache_size == 0
+    assert parsed_custom.analytics_consumer_name == "analytics-worker-9"
