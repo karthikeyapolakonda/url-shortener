@@ -1,0 +1,35 @@
+domain,check,environment,status,evidence
+Environment,Windows 11 Home ARM64 & port audit,Host,PASS,"phase12_host_diagnostic.json (8 ports FREE, 4.12 GB free RAM)"
+Environment,ARM64 multi-arch image audit (10 images),Offline,PASS,PHASE_11_INFRA_VALIDATION_PACKAGE.md
+Environment,WSL2 / Ubuntu 24.04 / Docker Desktop runtime,Host,BLOCKED,Not installed; IsAdmin=False; reboot required
+Correctness,Backend unit/integration/security tests,SQLite+memory,PASS,"pytest backend (86 passed, 87.46% coverage)"
+Correctness,Stranded outbox fallback fix in streams mode,SQLite+patch,PASS,analytics_worker.py + analytics_service.py + regression test
+Correctness,Locust fail-closed guard & worker fixes,Offline,PASS,loadtest/locust/tests/test_framework.py (8/8 PASS)
+Observability,Prometheus alerts & 5 Grafana dashboard JSONs,Offline,PASS,All metrics match metrics.py & exporter specs
+Real Infra,PostgreSQL 16 + Alembic up/down/up,PG16,BLOCKED,No Docker/WSL/postgres
+Real Infra,"100,000 URL PG16 seed & EXPLAIN (ANALYZE, BUFFERS)",PG16,BLOCKED,seed_real_infra.py + Step 7b ready
+Real Infra,Dual Redis 7 (allkeys-lru vs noeviction+AOF),Redis 7,BLOCKED,No Docker/WSL/redis-server
+Real Infra,PgBouncer 1.22.1 transaction pooling & SHOW POOLS,PgBouncer,BLOCKED,No Docker/WSL/pgbouncer
+Real Infra,Nginx 1.27 reverse proxy & prod 429 rate-limit check,Nginx+Redis7,BLOCKED,No Docker/WSL/nginx
+Real Infra,STRICT_INFRA_MODE=true live container check,Docker,BLOCKED,Unit test PASS; live container BLOCKED
+Distributed Locust,Mixed 100 VUs (real PG16+Redis 7),Docker,NOT RUN,Blocked by Docker/WSL
+Distributed Locust,Mixed 250 VUs (real PG16+Redis 7),Docker,NOT RUN,Blocked by Docker/WSL
+Distributed Locust,Mixed 500 VUs (real PG16+Redis 7),Docker,NOT RUN,Blocked by Docker/WSL
+Distributed Locust,"Mixed 1,000 VUs (real PG16+Redis 7)",Docker,NOT RUN,Blocked by Docker/WSL
+Distributed Locust,"Mixed 2,500 VUs (real PG16+Redis 7)",Docker,NOT RUN,Blocked; separate load-gen recommended
+Distributed Locust,"Mixed 5,000 VUs (real PG16+Redis 7)",Docker,NOT RUN,Blocked; separate load-gen recommended
+Distributed Locust,"Mixed 10,000 VUs (real PG16+Redis 7)",Docker,NOT RUN,Blocked; multi-host required
+Reliability,Local outbox hard-kill recovery (500/500),SQLite,PASS,reliability_results.json
+Reliability,"Local dead-socket Redis fail-open (5/5 307, 503)",SQLite+mock,PASS,reliability_results.json
+Reliability,Real Redis cache stop/restart,Docker,BLOCKED,fault_injection_real_infra.py ready
+Reliability,Real Redis Streams stop + outbox drain,Docker,BLOCKED,fault_injection_real_infra.py ready (+ worker bug fixed)
+Reliability,Real analytics-worker-1 kill + worker-2 drain,Docker,BLOCKED,fault_injection_real_infra.py ready
+Reliability,Real duplicate event_id Stream XADD replay,Docker,BLOCKED,fault_injection_real_infra.py ready
+Reliability,Real PostgreSQL stop + PgBouncer restart,Docker,BLOCKED,fault_injection_real_infra.py ready
+Reliability,Real graceful API SIGTERM + restart,Docker,BLOCKED,fault_injection_real_infra.py ready
+Reliability,Real DB connection exhaustion test,Docker,NOT RUN,Requires live PG16 + PgBouncer
+Stability,"Local 5-min sustained run (446,061 reqs, 0 err)",SQLite+memory,WARNING,RSS rose 160.4->318.1 MB (SQLite mmap=256 MB)
+Stability,Real PG16+Redis 7 5-minute sustained run,Docker,NOT RUN,run_real_infra_validation.sh ready (15s sampling)
+Stability,Real PG16+Redis 7 15-minute sustained run,Docker,NOT RUN,run_real_infra_validation.sh ready
+Stability,Real PG16+Redis 7 30-minute sustained run,Docker,NOT RUN,run_real_infra_validation.sh ready
+Stability,Real PG16+Redis 7 60-minute sustained run,Docker,NOT RUN,Only run on dedicated Linux VM

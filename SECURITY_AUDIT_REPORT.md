@@ -1,7 +1,7 @@
 # Security Audit Report
 
 **Scope:** OWASP Top 10 / API Security review of `backend/app/` (`FastAPI` v`3.0.0`), `nginx/`, `docker-compose.yml`, and deployment hygiene.  
-**Verification:** All fixes verified by `pytest` (`80 passed`, `87.65%` coverage) including `backend/tests/security/test_audit_regressions.py`, `test_security.py`, and `test_hardening_and_flows.py`.
+**Verification:** All fixes verified by `pytest` (`85 passed`, **`87.64%`** coverage) including `backend/tests/security/test_audit_regressions.py`, `test_security.py`, `test_hardening_and_flows.py`, and `test_efficiency_optimizations.py` (+ `7/7` Locust framework guard tests).
 
 ---
 
@@ -24,6 +24,7 @@
 | SEC-05 | **Medium** | API4 (Missing Rate Limits) | `POST /auth/password-reset/confirm`, `POST /auth/verify-email/confirm`, and `POST /domains/{id}/verify` had no rate limiting. | Added `rate_limiter.check("login", request)` to all three endpoints. | `test_confirm_and_domain_verify_endpoints_rate_limited` PASSED |
 | SEC-06 | **Medium** | A01 / Open Redirect & Metadata Tricks | `detect_suspicious_url()` did not reject backslash authority tricks (`https://example.com\@evil.com`) or `169.254.170.2`, `fd00:ec2::254`, `metadata.azure.com`. | Added backslash authority pattern and expanded blocked cloud metadata host list. | `test_suspicious_url_blocks_backslash_and_cloud_metadata_hosts` PASSED |
 | SEC-07 | **Info** | Secret Hygiene (Operational) | During live setup, the user pasted their Upstash Redis token into chat. No token was written to disk or committed to Git. | Redacted from all replies/files. **Action required:** user should reset the Upstash database password in Upstash Console and update `REDIS_CACHE_URL` on Render. | Verified clean `git status` & no secret literals in repo |
+| SEC-08 | **Low** | A05 (Security Misconfiguration) | Production-infrastructure benchmarks could accidentally run against SQLite or `memory://` Redis if an env var was misspelled. | Added `STRICT_INFRA_MODE=true` startup validator in `config.py` (enabled in `docker-compose.yml`), plus `test_api_key_core_lookup_blocks_revoked_and_expired_keys` verifying instant revocation on the Core JOIN path. | `test_strict_infra_mode_blocks_sqlite_and_memory_redis` PASSED |
 
 ---
 

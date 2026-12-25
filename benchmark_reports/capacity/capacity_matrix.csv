@@ -1,0 +1,43 @@
+workload,generator,workers,concurrency,completed_requests,rps,error_rate_pct,p95_ms,p99_ms,sustainable_target_met,notes
+redirect_hot_l1,asyncio_tcp,1,100,60000,9467.6,0.0,14.24,45.8,YES,"3-trial median, 0 DB SELECTs"
+redirect_hot_l1,asyncio_tcp,1,250,60000,6577.8,0.0,57.3,132.89,YES,"3-trial median, 0 DB SELECTs"
+redirect_hot_l1,asyncio_tcp,1,500,60000,5104.6,0.0,190.01,228.94,YES,"3-trial median, 0 DB SELECTs"
+redirect_hot_l1,asyncio_tcp,1,1000,60000,4707.8,0.0,399.58,407.65,YES,"3-trial median, 0 DB SELECTs"
+redirect_hot_l1,asyncio_tcp,1,2000,60000,4573.3,0.0,623.01,643.79,NO,"3-trial median, 0 DB SELECTs"
+redirect_hot_l1,asyncio_tcp,1,5000,10000,4488.3,38.61,428.18,435.03,NO,"live_conns=1139/5000, accept-queue saturation"
+redirect_cold_distinct,asyncio_tcp,1,100,500,1676.8,0.0,201.33,242.86,YES,db_selects=104
+redirect_cold_distinct,asyncio_tcp,1,250,500,1023.9,0.0,397.39,432.96,YES,db_selects=251
+redirect_cold_distinct,asyncio_tcp,1,500,500,849.2,0.0,513.09,557.74,NO,db_selects=500
+singleflight_stampede_1key,asyncio_tcp_barrier,1,100,100,2982.6,0.0,26.16,26.23,YES,"selects=1, coalesced=99"
+singleflight_stampede_1key,asyncio_tcp_barrier,1,250,250,5047.3,0.0,31.74,32.54,YES,"selects=1, coalesced=249"
+singleflight_stampede_1key,asyncio_tcp_barrier,1,500,500,6504.4,0.0,54.9,55.34,YES,"selects=1, coalesced=499"
+singleflight_stampede_1key,asyncio_tcp_barrier,1,1000,1000,5929.5,0.0,91.76,116.44,YES,"selects=1, coalesced=719"
+link_create_single,httpx_async,1,10,200,162.9,0.0,152.69,773.25,YES,"q/link=3.0, dupes=0"
+link_create_single,httpx_async,1,50,200,124.3,0.0,729.75,1230.47,NO,"q/link=3.0, dupes=0"
+link_create_single,httpx_async,1,100,200,134.7,0.0,1105.7,1282.17,NO,"q/link=3.0, dupes=0"
+link_create_bulk100,httpx_async,1,1,500,3474.2,0.0,30.11,30.11,YES,"links/s, q/link=0.03"
+link_create_bulk100,httpx_async,1,5,500,3089.5,0.0,160.17,160.17,YES,"links/s, q/link=0.03"
+link_create_bulk100,httpx_async,1,10,1000,2166.8,0.0,453.84,453.84,YES,"links/s, q/link=0.03"
+analytics_memory_durable,asyncio_tcp,1,200,10000,10549.1,0.0,31.02,55.01,YES,"proc_rps=6131.1, peak_q=6844, 71 in-flight at poll"
+analytics_outbox_baseline,asyncio_tcp,1,50,1500,262.8,0.0,239.92,1519.73,YES,"proc_rps=260.7, zero_loss=True"
+analytics_outbox_baseline,asyncio_tcp,1,100,1500,203.4,0.0,510.63,2200.91,NO,"proc_rps=203.3, zero_loss=True"
+analytics_outbox_baseline,asyncio_tcp,1,250,1500,197.7,0.0,1133.85,2556.01,NO,"proc_rps=197.6, zero_loss=True"
+analytics_outbox_exp1_core_insert,asyncio_tcp,1,50,1500,256.7,0.0,229.52,1065.78,YES,"proc_rps=255.6, combined 4500/4500 reconciled"
+analytics_outbox_exp1_core_insert,asyncio_tcp,1,100,1500,239.1,0.0,515.05,1587.73,NO,"proc_rps=238.3, combined 4500/4500 reconciled"
+analytics_outbox_exp1_core_insert,asyncio_tcp,1,250,1500,430.8,0.0,678.59,811.41,NO,"proc_rps=430.6, combined 4500/4500 reconciled"
+api_key_read_links,httpx_async,1,50,1000,142.9,0.0,523.14,794.62,NO,Uncached APIKey JOIN User (2 DB sessions/req)
+api_key_read_links,httpx_async,1,100,1000,94.9,0.0,2813.19,4279.06,NO,Uncached APIKey JOIN User (2 DB sessions/req)
+locust_anon_c100_baseline,locust_gevent,1,100,43261,1788.53,0.0,49.0,100.0,YES,"verdict=PASS, redirect_p95=49.0, redirect_p99=100.0"
+locust_anon_c250_baseline,locust_gevent,1,250,37510,1503.23,0.0,220.0,350.0,YES,"verdict=PASS, redirect_p95=220.0, redirect_p99=350.0"
+locust_anon_c500_baseline,locust_gevent,1,500,25691,1059.42,0.0,560.0,2600.0,NO,"verdict=WARNING, redirect_p95=560.0, redirect_p99=2600.0"
+locust_mixed_c100_baseline,locust_gevent,1,100,4651,176.86,0.0,7600.0,7890.34,NO,"verdict=WARNING, redirect_p95=220.0, redirect_p99=290.0"
+locust_mixed_c250_baseline,locust_gevent,1,250,4074,183.49,0.0,9600.0,9756.29,NO,"verdict=FAIL, redirect_p95=900.0, redirect_p99=2800.0"
+locust_apikey_c50_baseline,locust_gevent,1,50,1749,86.43,0.0,1800.0,2500.0,YES,"verdict=PASS, redirect_p95=1800.0, redirect_p99=2500.0"
+locust_mixed_c100_exp2_after,locust_gevent,1,100,12076,479.43,0.0,1200.0,2900.0,YES,"verdict=PASS, redirect_p95=73.0, 106K click_events"
+locust_mixed_c250_exp2_after,locust_gevent,1,250,14432,569.8,0.0,2100.0,3200.0,YES,"verdict=PASS, redirect_p95=110.0, 106K click_events"
+multiworker_1p_hot,asyncio_tcp,1,500,40000,5828.0,0.0,138.16,148.5,YES,uvicorn_workers (memory:// per-process caveat)
+multiworker_1p_hot,asyncio_tcp,1,1000,40000,5492.0,0.0,264.19,295.59,YES,uvicorn_workers (memory:// per-process caveat)
+multiworker_2p_hot,asyncio_tcp,2,500,40000,8014.0,0.0,120.47,200.42,YES,independent_processes_round_robin (memory:// per-process caveat)
+multiworker_2p_hot,asyncio_tcp,2,1000,40000,8707.3,0.0,173.5,217.6,YES,independent_processes_round_robin (memory:// per-process caveat)
+multiworker_4p_hot,asyncio_tcp,4,500,40000,8271.4,0.0,87.96,126.38,YES,independent_processes_round_robin (memory:// per-process caveat)
+multiworker_4p_hot,asyncio_tcp,4,1000,40000,7720.0,0.0,182.74,236.89,YES,independent_processes_round_robin (memory:// per-process caveat)

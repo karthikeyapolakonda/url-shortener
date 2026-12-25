@@ -6,6 +6,7 @@ import asyncio
 from datetime import UTC, datetime
 from unittest.mock import patch
 
+import pytest
 from sqlalchemy import func, select
 from starlette.requests import Request
 
@@ -216,3 +217,257 @@ async def test_singleflight_unblocks_waiters_before_slow_l2_set():
         l_res = await leader
         assert l_res is not None
     await cache_link_entry(l_res)
+
+
+async def test_outbox_core_insert_deduplicates_and_persists():
+    from app.models import AnalyticsOutbox
+    from app.services.analytics_service import build_click_event
+
+    ev = build_click_event(
+        link_id=None,
+        short_code="outboxcore",
+        ip_address="203.0.113.5",
+        user_agent="pytest/1.0",
+        referer=None,
+        event_id="evt-core-insert-1",
+    )
+    assert await analytics_buffer._write_outbox(ev) is True
+    assert await analytics_buffer._write_outbox(ev) is True
+    async with AsyncSessionLocal() as db:
+        rows = (
+            await db.execute(select(AnalyticsOutbox).where(AnalyticsOutbox.event_id == "evt-core-insert-1"))
+        ).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].short_code == "outboxcore"
+    assert rows[0].status == "pending"
+
+
+async def test_breakdown_singleflight_and_ttl_cache():
+    from app.services.analytics_service import AnalyticsService, reset_breakdown_cache_for_tests
+
+    reset_breakdown_cache_for_tests()
+    calls = 0
+
+    class _FakeRepo:
+        async def get_breakdown(self, owner_id: int, **_kw):
+            nonlocal calls
+            calls += 1
+            await asyncio.sleep(0.02)
+            return {
+                "total_events": 42,
+                "unique_visitors_approx": 10,
+                "referrers": [],
+                "browsers": [],
+                "operating_systems": [],
+                "devices": [],
+                "countries": [],
+            }
+
+    svc = AnalyticsService(_FakeRepo(), analytics_buffer)  # type: ignore[arg-type]
+    orig_ttl = settings.analytics_breakdown_cache_ttl_seconds
+    try:
+        settings.analytics_breakdown_cache_ttl_seconds = 10.0
+        results = await asyncio.gather(*(svc.get_breakdown(7, limit=10) for _ in range(25)))
+        assert calls == 1
+        assert all(r["total_events"] == 42 for r in results)
+
+        # Warm hit stays at 1 call
+        cached = await svc.get_breakdown(7, limit=10)
+        assert cached["total_events"] == 42 and calls == 1
+
+        # TTL=0 bypasses cache immediately
+        settings.analytics_breakdown_cache_ttl_seconds = 0.0
+        await svc.get_breakdown(7, limit=10)
+        assert calls == 2
+    finally:
+        settings.analytics_breakdown_cache_ttl_seconds = orig_ttl
+        reset_breakdown_cache_for_tests()
+
+
+def test_strict_infra_mode_blocks_sqlite_and_memory_redis():
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    with pytest.raises(ValidationError, match="SQLite"):
+        Settings(
+            strict_infra_mode=True,
+            database_url="sqlite+aiosqlite:///./bad.db",
+            redis_cache_url="redis://127.0.0.1:6379/0",
+            redis_streams_url="redis://127.0.0.1:6380/0",
+        )
+    with pytest.raises(ValidationError, match="REDIS_CACHE_URL"):
+        Settings(
+            strict_infra_mode=True,
+            database_url="postgresql+asyncpg://u:p@127.0.0.1:5432/db",
+            redis_url="memory://",
+            redis_cache_url="memory://",
+            redis_streams_url="redis://127.0.0.1:6380/0",
+        )
+    with pytest.raises(ValidationError, match="REDIS_STREAMS_URL"):
+        Settings(
+            strict_infra_mode=True,
+            database_url="postgresql+asyncpg://u:p@127.0.0.1:5432/db",
+            redis_cache_url="redis://127.0.0.1:6379/0",
+            redis_streams_url="memory://",
+            analytics_backend="streams",
+        )
+    ok = Settings(
+        strict_infra_mode=True,
+        database_url="postgresql+asyncpg://u:p@127.0.0.1:5432/db",
+        redis_cache_url="redis://127.0.0.1:6379/0",
+        redis_streams_url="redis://127.0.0.1:6380/0",
+        analytics_backend="streams",
+    )
+    assert ok.strict_infra_mode is True
+
+
+async def test_memory_reconciliation_tracks_in_flight_batch():
+    from app.services import analytics_service as mod
+    from app.services.analytics_service import build_click_event
+
+    orig_backend = settings.analytics_backend
+    settings.analytics_backend = "memory"
+    analytics_buffer.reset_for_tests()
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    orig_persist = mod.persist_events_idempotently
+
+    async def slow_persist(batch, **kw):
+        entered.set()
+        await release.wait()
+        return await orig_persist(batch, **kw)
+
+    try:
+        ev = build_click_event(link_id=None, short_code="inflight1", ip_address="1.2.3.4", user_agent="t", referer=None)
+        analytics_buffer._accepted_total = 1
+        with patch.object(mod, "persist_events_idempotently", side_effect=slow_persist):
+            task = asyncio.create_task(analytics_buffer._persist_memory_batch([ev]))
+            await entered.wait()
+            rec = await analytics_buffer.reconciliation()
+            assert rec["in_flight_count"] == 1
+            assert rec["pending_count"] == 1
+            assert rec["unexplained_loss"] == 0
+            assert rec["balanced"] is True
+            release.set()
+            await task
+        assert analytics_buffer.stats()["in_flight_count"] == 0
+    finally:
+        settings.analytics_backend = orig_backend
+
+
+async def test_api_key_core_lookup_blocks_revoked_and_expired_keys():
+    from datetime import timedelta
+
+    raw_rev = "stb_unit_revoked_key_123456"
+    raw_exp = "stb_unit_expired_key_123456"
+    async with AsyncSessionLocal() as db:
+        user = User(email="akcore@example.com", hashed_password=hash_password("StrongPass123!"))
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        now = datetime.now(UTC)
+        db.add_all(
+            [
+                APIKey(
+                    user_id=user.id,
+                    name="rev",
+                    key_prefix="stb_unit",
+                    key_hash=hash_token(raw_rev),
+                    revoked_at=now - timedelta(seconds=5),
+                ),
+                APIKey(
+                    user_id=user.id,
+                    name="exp",
+                    key_prefix="stb_unit",
+                    key_hash=hash_token(raw_exp),
+                    expires_at=now - timedelta(seconds=5),
+                ),
+            ]
+        )
+        await db.commit()
+
+    from fastapi import HTTPException
+
+    for raw in (raw_rev, raw_exp):
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/links",
+            "headers": [(b"x-api-key", raw.encode("ascii"))],
+            "query_string": b"",
+        }
+        with pytest.raises(HTTPException) as exc:
+            await get_current_user(Request(scope), token=None)
+        assert exc.value.status_code == 401
+
+
+async def test_streams_mode_drains_outbox_fallback_during_redis_outage():
+    """Verify durable events captured into analytics_outbox during Streams outage are drained."""
+    from app.cache import RedisUnavailableError
+    from app.models import AnalyticsOutbox
+
+    orig_backend = settings.analytics_backend
+    orig_policy = settings.analytics_delivery_policy
+    settings.analytics_backend = "streams"
+    settings.analytics_delivery_policy = "durable"
+    try:
+        async with AsyncSessionLocal() as db:
+            user = User(email="fboutbox@example.com", hashed_password=hash_password("StrongPass123!"))
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+            link = Link(owner_id=user.id, short_code="fbstrm1", original_url="https://example.com/fb")
+            db.add(link)
+            await db.commit()
+            await db.refresh(link)
+            link_id = link.id
+
+        async def _boom(*_args, **_kwargs):
+            raise RedisUnavailableError("streams down")
+
+        with patch.object(redis_streams_gateway, "xadd", side_effect=_boom):
+            ok = await analytics_buffer.ingest_event(
+                link_id=link_id,
+                short_code="fbstrm1",
+                ip_address="198.51.100.7",
+                user_agent="pytest/fb",
+                referer=None,
+                event_id="evt-streams-fallback-1",
+            )
+        assert ok is True
+
+        # Fallback row sits pending in analytics_outbox until worker fallback sweep runs
+        async with AsyncSessionLocal() as db:
+            pending = (
+                await db.execute(
+                    select(func.count(AnalyticsOutbox.id)).where(
+                        AnalyticsOutbox.event_id == "evt-streams-fallback-1",
+                        AnalyticsOutbox.status == "pending",
+                    )
+                )
+            ).scalar_one()
+        assert pending == 1
+
+        drained = await analytics_buffer.drain_outbox_fallback_once(force=True)
+        assert drained >= 1
+
+        async with AsyncSessionLocal() as db:
+            clicks = (await db.execute(select(Link.clicks).where(Link.id == link_id))).scalar_one()
+            raw_cnt = (
+                await db.execute(
+                    select(func.count(ClickEvent.id)).where(ClickEvent.event_id == "evt-streams-fallback-1")
+                )
+            ).scalar_one()
+            remaining = (
+                await db.execute(
+                    select(func.count(AnalyticsOutbox.id)).where(
+                        AnalyticsOutbox.event_id == "evt-streams-fallback-1",
+                        AnalyticsOutbox.status == "pending",
+                    )
+                )
+            ).scalar_one()
+        assert clicks == 1 and raw_cnt == 1 and remaining == 0
+    finally:
+        settings.analytics_backend = orig_backend
+        settings.analytics_delivery_policy = orig_policy

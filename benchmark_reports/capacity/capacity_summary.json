@@ -1,0 +1,98 @@
+{
+  "generated_from": [
+    "core_results.json",
+    "cde_results.json",
+    "locust_results.json",
+    "multiworker_results.json",
+    "profile_results.json",
+    "exp1_outbox_after.json",
+    "exp2_mixed_after.json",
+    "stability_memory_300s.json"
+  ],
+  "environment": {
+    "captured_at_utc": "2026-12-24T18:56:00.207746+00:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "ARM64",
+    "cpu_physical_cores": 8,
+    "cpu_logical_cores": 8,
+    "ram_total_gb": 15.61,
+    "ram_free_start_gb": 3.31,
+    "python_version": "3.12.10",
+    "fastapi_version": "0.168.3",
+    "uvicorn_version": "0.58.0",
+    "sqlalchemy_version": "2.1.10",
+    "redis_py_version": "8.2.1",
+    "locust_version": "2.48.0",
+    "gevent_version": "26.9.0",
+    "psutil_version": "7.2.2",
+    "windows_dynamic_tcp_ports": "Protocol tcp Dynamic Port Range | --------------------------------- | Start Port      : 49152 | Number of Ports : 16384",
+    "database_engine": "SQLite 3 (WAL mode, temp disk file)",
+    "redis_implementation": "memory:// in-process emulation (NOT Redis 7)",
+    "shared_load_generator_host": true,
+    "real_postgres_available": false,
+    "real_redis_available": false,
+    "note": "All measurements in this suite run on a single host with SQLite WAL + memory:// Redis. Do NOT report these as PostgreSQL 16, Redis 7, PgBouncer, or distributed-cluster benchmarks."
+  },
+  "real_infrastructure_status": {
+    "postgresql_16": "BLOCKED (no docker, wsl, or psql/postgres on Windows ARM64 host)",
+    "redis_7_cache_and_aof_streams": "BLOCKED (no docker, wsl, or redis-server on host)",
+    "pgbouncer": "BLOCKED (no docker/wsl/pgbouncer)",
+    "nginx_load_balancer": "BLOCKED (no docker/wsl/nginx)",
+    "distributed_locust_workers": "BLOCKED (single laptop only; shared CPU/RAM)",
+    "soak_15m_30m_postgres_redis": "BLOCKED (requires real PG16 + Redis 7)",
+    "hot_10000_single_host": "BLOCKED/STOPPED (c=5000 already failed at 1,139 live sockets / 38.61% TCP errors)"
+  },
+  "key_answers": {
+    "max_tested_concurrency_tcp_1w": 5000,
+    "max_sustainable_concurrency_tcp_1w_p95_500ms": 1000,
+    "max_sustainable_rps_hot_1w": 9467.6,
+    "sustained_hot_rps_at_c1000_1w": 4707.8,
+    "peak_2proc_hot_rps_memory_only_caveat": 8707.3,
+    "cold_distinct_sustainable_rps_c100": 1676.8,
+    "singleflight_1key_selects_100_to_1000": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "link_create_single_c10_links_per_s": 162.9,
+    "link_create_bulk100_c1_links_per_s": 3474.2,
+    "analytics_memory_accept_rps": 10549.1,
+    "analytics_memory_process_rps": 6131.1,
+    "analytics_outbox_baseline_c50_accept_rps": 262.8,
+    "analytics_outbox_exp1_c50_accept_rps": 256.7,
+    "analytics_outbox_exp1_c250_accept_rps": 430.8,
+    "locust_mixed_c100_before_rps": 176.86,
+    "locust_mixed_c100_after_exp2_rps": 479.43,
+    "locust_mixed_c250_before_rps": 183.49,
+    "locust_mixed_c250_after_exp2_rps": 569.8,
+    "stability_5m": {
+      "duration_s": 300,
+      "backend": "memory",
+      "concurrency": 50,
+      "total_requests": 446061,
+      "tcp_errors": 0,
+      "http_5xx": 0,
+      "rss_start_mb": 160.4,
+      "rss_end_mb": 318.1,
+      "rss_peak_mb": 318.1,
+      "reconciliation": {
+        "accepted": 446061,
+        "flushed": 446048,
+        "db_clicks_delta": 446048,
+        "db_raw_events_delta": 446048,
+        "pending_outbox": 0,
+        "dropped": 0,
+        "zero_loss_verified": false
+      }
+    }
+  },
+  "profile_summary": {
+    "memory_calls_per_req": 43.2,
+    "memory_tt_ms_2000": 65.46,
+    "outbox_before_calls_per_req": 2011.1,
+    "outbox_before_tt_ms_300": 903.15,
+    "outbox_exp1_calls_per_req": 1838.1,
+    "outbox_exp1_tt_ms_300": 540.21
+  }
+}

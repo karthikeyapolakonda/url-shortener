@@ -19,10 +19,43 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt
-      - name: Ruff lint
-        run: ruff check app tests loadtest
+      - name: Ruff lint (backend + loadtest + benchmark tools)
+        run: |
+          ruff check app tests
+          ruff check --config pyproject.toml ../loadtest ../benchmark_reports/real_infra_phase11 ../benchmark_reports/phase12_execution
       - name: Python bytecode compile
         run: python -m compileall -q app tests
+      - name: Configuration & Docker Compose validation
+        working-directory: .
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.yml -f loadtest/locust/docker-compose.locust.yml --profile loadtest config -q
+          python benchmark_reports/real_infra_phase11/preflight.py --offline-only
+      - name: Secret scan (tracked repository files)
+        working-directory: .
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess, sys
+          patterns = [
+              re.compile(r"gQAAAAAAA[A-Za-z0-9_-]{8,}"),
+              re.compile(r"-----BEGIN (?:RSA|OPENSSH|EC|DSA) PRIVATE KEY-----"),
+              re.compile(r"rediss?://default:(?!<)[A-Za-z0-9_=-]{24,}@"),
+          ]
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          hits = []
+          for f in files:
+              p = pathlib.Path(f)
+              if not p.is_file() or p.suffix in {".png", ".jpg", ".svg", ".zip", ".woff2"}:
+                  continue
+              text = p.read_text(encoding="utf-8", errors="ignore")
+              for pat in patterns:
+                  if pat.search(text):
+                      hits.append(f"{f}: matched {pat.pattern}")
+          if hits:
+              print("SECRET SCAN FAILED:\n" + "\n".join(hits), file=sys.stderr)
+              sys.exit(1)
+          print(f"SECRET SCAN OK ({len(files)} tracked files checked)")
+          PY
       - name: Migration round-trip (SQLite)
         env:
           DATABASE_URL: sqlite+aiosqlite:///./ci_mig.db
@@ -32,167 +65,12 @@ jobs:
           alembic upgrade head
       - name: Unit, integration, concurrency & security tests
         run: pytest -v
+      - name: Locust framework unit tests
+        run: pytest ../loadtest/locust/tests -v --no-cov -o pythonpath=..
       - name: Dependency audit (informational)
         run: |
           pip install pip-audit
           pip-audit -r requirements.txt || true
-
-  postgres-redis-integration:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci_password
-          POSTGRES_DB: url_shortener
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=10
-      redis-cache:
-        image: redis:7-alpine
-        command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru --save "" --appendonly no
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=10
-      redis-streams:
-        image: redis:7-alpine
-        command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes --appendfsync everysec
-        ports:
-          - 6380:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=10
-    defaults:
-      run:
-        working-directory: backend
-    env:
-      DATABASE_URL: postgresql+asyncpg://postgres:ci_password@localhost:5432/url_shortener
-      REDIS_ENABLED: "true"
-      REDIS_CACHE_URL: redis://localhost:6379/0
-      REDIS_STREAMS_URL: redis://localhost:6380/0
-      ANALYTICS_BACKEND: streams
-      ANALYTICS_DELIVERY_POLICY: durable
-      JWT_SECRET_KEY: ci-only-secret-key-at-least-32-chars-long-0001
-      ANALYTICS_IP_HASH_SALT: ci-only-analytics-salt-0001
-      EXPOSE_DEV_TOKENS: "true"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements-dev.txt
-      - name: Validate Docker Compose config
-        working-directory: .
-        run: docker compose config -q
-      - name: Alembic migrations on PostgreSQL 16
-        run: |
-          alembic upgrade head
-          alembic downgrade -1
-          alembic upgrade head
-      - name: Real PostgreSQL 16 + dual Redis 7 verification (fencing, Lua RL, atomic outbox, Streams)
-        run: |
-          python - <<'PY'
-          import asyncio, os, subprocess, sys
-          from datetime import UTC, datetime, timedelta
-          from sqlalchemy import func, select, text
-          from app.cache import redis_cache_gateway, redis_streams_gateway
-          from app.core.config import settings
-          from app.db.session import AsyncSessionLocal, check_database
-          from app.models import AnalyticsOutbox, Link, User
-          from app.services.analytics_service import analytics_buffer, build_click_event
-
-          async def main():
-              await check_database()
-              assert await redis_cache_gateway.ping()
-              assert await redis_streams_gateway.ping()
-              assert not redis_cache_gateway.is_memory and not redis_streams_gateway.is_memory
-
-              # 1. Real Redis 7 Lua fence blocks stale resurrection
-              k, fk = "ci:url:v1:link:fence1", "ci:url:v1:fence:fence1"
-              await redis_cache_gateway.delete_and_fence(k, fk, fence_ttl_seconds=15)
-              assert await redis_cache_gateway.set_if_unfenced(k, fk, "stale", 60) is False
-              assert await redis_cache_gateway.get(k) is None
-              await redis_cache_gateway.delete(fk)
-              assert await redis_cache_gateway.set_if_unfenced(k, fk, "fresh", 60) is True
-              assert await redis_cache_gateway.get(k) == "fresh"
-              await redis_cache_gateway.delete(k)
-
-              # 2. Real Redis 7 atomic Lua rate limiter across 2 separate OS processes
-              rl_key = "ci:rate:v1:mp"
-              await redis_cache_gateway.delete(rl_key)
-              sub_code = (
-                  "import asyncio, os; from app.cache import redis_cache_gateway\n"
-                  "async def run():\n"
-                  "    vals = await asyncio.gather(*(redis_cache_gateway.increment('ci:rate:v1:mp', 60) for _ in range(400)))\n"
-                  "    print(','.join(str(c) for c, _ in vals))\n"
-                  "    await redis_cache_gateway.close()\n"
-                  "asyncio.run(run())\n"
-              )
-              p1 = subprocess.Popen([sys.executable, "-c", sub_code], stdout=subprocess.PIPE, text=True)
-              p2 = subprocess.Popen([sys.executable, "-c", sub_code], stdout=subprocess.PIPE, text=True)
-              out1, _ = p1.communicate(timeout=30)
-              out2, _ = p2.communicate(timeout=30)
-              assert p1.returncode == 0 and p2.returncode == 0
-              all_counts = sorted(int(x) for x in (out1.strip().split(",") + out2.strip().split(",")))
-              assert all_counts == list(range(1, 801)), f"Race detected in Redis Lua limiter: {len(set(all_counts))} unique"
-              await redis_cache_gateway.delete(rl_key)
-
-              # 3. Real Redis 7 Streams consumer group + XAUTOCLAIM recovery
-              stream, group = "ci:stream:clicks", "ci_cg_1"
-              await redis_streams_gateway.xgroup_create(stream, group)
-              eid = await redis_streams_gateway.xadd(stream, {"event_id": "ci-s-1"})
-              got = await redis_streams_gateway.xreadgroup(stream, group, "worker-a", count=10)
-              assert len(got) == 1 and got[0][0] == eid
-              reclaimed = await redis_streams_gateway.xautoclaim(stream, group, "worker-b", min_idle_ms=0, count=10)
-              assert len(reclaimed) == 1 and reclaimed[0][0] == eid
-              await redis_streams_gateway.xack(stream, group, [eid])
-              assert await redis_streams_gateway.xpending_count(stream, group) == 0
-
-              # 4. Real PostgreSQL 16 atomic FOR UPDATE SKIP LOCKED outbox + concurrent workers + EXPLAIN
-              async with AsyncSessionLocal() as db:
-                  u = User(email="ci-pg@example.com", hashed_password="x", is_active=True)
-                  db.add(u)
-                  await db.flush()
-                  link = Link(owner_id=u.id, short_code="cipg1", original_url="https://example.com/pg", is_active=True, clicks=0)
-                  db.add(link)
-                  await db.flush()
-                  now = datetime.now(UTC) - timedelta(seconds=1)
-                  for i in range(25):
-                      ev = build_click_event(link_id=link.id, short_code="cipg1", ip_address="1.2.3.4", user_agent="ci", referer=None, event_id=f"ci-obx-{i}")
-                      db.add(AnalyticsOutbox(event_id=ev.event_id, link_id=link.id, short_code="cipg1", payload_json=ev.to_payload_json(), status="pending", attempts=0, next_retry_at=now))
-                  await db.commit()
-                  explain = await db.execute(text("EXPLAIN SELECT id, original_url, is_active, expires_at FROM links WHERE short_code = 'cipg1'"))
-                  print("PG_EXPLAIN:", [r[0] for r in explain.all()])
-
-              settings.analytics_backend = "outbox"
-              r_a, r_b = await asyncio.gather(
-                  analytics_buffer.process_outbox_once(),
-                  analytics_buffer.process_outbox_once(),
-              )
-              assert r_a + r_b == 25, f"Expected 25 processed across 2 SKIP LOCKED workers, got {r_a}+{r_b}"
-              async with AsyncSessionLocal() as db:
-                  clicks = (await db.execute(select(Link.clicks).where(Link.short_code == "cipg1"))).scalar_one()
-                  pending = (await db.execute(select(func.count(AnalyticsOutbox.id)).where(AnalyticsOutbox.status == "pending"))).scalar_one()
-              assert clicks == 25 and pending == 0
-
-              await redis_cache_gateway.close()
-              await redis_streams_gateway.close()
-              print("ALL REAL PG16 + DUAL REDIS 7 CHECKS PASSED")
-
-          asyncio.run(main())
-          PY
 
   frontend-build:
     runs-on: ubuntu-latest

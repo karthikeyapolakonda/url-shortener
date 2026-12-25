@@ -1,0 +1,10 @@
+method,name,requests,failures,rps,avg_ms,median_ms,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+GET,GET /api/analytics/breakdown,129,0,5.32,99.2,18.0,18.0,330.0,590.0,1100.0,1145.43
+GET,GET /api/analytics/popular,134,0,5.53,76.04,64.0,64.0,130.0,160.0,270.0,399.31
+GET,GET /api/analytics/summary,118,0,4.87,122.29,110.0,110.0,200.0,240.0,580.0,616.46
+GET,GET /api/analytics/timeseries,114,0,4.7,93.76,80.0,80.0,170.0,220.0,280.0,298.8
+GET,GET /api/links,1199,0,49.46,84.84,72.0,72.0,150.0,180.0,300.0,618.53
+GET,GET /{short_code} [mixed],9040,0,372.9,16.32,7.0,7.0,44.0,73.0,150.0,522.83
+PATCH,PATCH /api/links/{short_code},276,0,11.39,251.07,120.0,120.0,570.0,1200.0,2800.0,3107.54
+POST,POST /api/links,980,0,40.43,210.53,120.0,120.0,330.0,670.0,2000.0,4565.77
+POST,POST /api/links/bulk,86,0,3.55,254.01,130.0,130.0,450.0,630.0,2900.0,2913.82

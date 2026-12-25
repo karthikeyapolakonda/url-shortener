@@ -1,0 +1,99 @@
+{
+  "verdict": "PASS",
+  "threshold_notes": [],
+  "environment": "local",
+  "target_host": "http://127.0.0.1:54692",
+  "profile": "custom",
+  "workload": "anonymous",
+  "user_classes": [
+    "AnonymousRedirectUser"
+  ],
+  "users": 250,
+  "spawn_rate": 50.0,
+  "configured_duration_seconds": 25,
+  "actual_duration_seconds": 24.95,
+  "started_at": "2026-12-25T03:48:39.057191+00:00",
+  "finished_at": "2026-12-25T03:49:04.014704+00:00",
+  "overall": {
+    "total_requests": 37510,
+    "successful_requests": 37510,
+    "failed_requests": 0,
+    "failure_rate_pct": 0.0,
+    "rps": 1503.23,
+    "avg_ms": 114.38,
+    "median_ms": 100.0,
+    "p50_ms": 100.0,
+    "p90_ms": 200.0,
+    "p95_ms": 220.0,
+    "p99_ms": 350.0,
+    "max_ms": 853.48,
+    "redirect_p95_ms": 220.0,
+    "redirect_p99_ms": 350.0
+  },
+  "http_status_distribution": {
+    "307": 37510
+  },
+  "http_5xx_count": 0,
+  "connection_errors": 0,
+  "top_errors": {},
+  "auto_stop": {
+    "triggered": false,
+    "reason": ""
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "name": "GET /{short_code} [anon]",
+      "requests": 37510,
+      "failures": 0,
+      "rps": 1503.73,
+      "avg_ms": 114.38,
+      "median_ms": 100.0,
+      "p50_ms": 100.0,
+      "p90_ms": 200.0,
+      "p95_ms": 220.0,
+      "p99_ms": 350.0,
+      "max_ms": 853.48
+    }
+  ],
+  "resource_metrics": {
+    "backend_cpu_pct": "NOT AVAILABLE",
+    "backend_memory_mb": "NOT AVAILABLE",
+    "load_generator_cpu_pct": 94.4,
+    "load_generator_rss_mb": 90.6,
+    "postgres_pool": {
+      "size": 5,
+      "checked_out": 0,
+      "overflow": 0
+    },
+    "db_pool_wait_ms": "NOT AVAILABLE",
+    "redis_cache": {
+      "mode": "memory",
+      "circuit_breaker_state": "closed"
+    },
+    "redis_streams": {
+      "mode": "memory",
+      "circuit_breaker_state": "closed"
+    },
+    "analytics_backlog": {
+      "backend": "memory",
+      "queue_depth": 0,
+      "enqueued_total": 79374,
+      "flushed_total": 79063,
+      "rejected_total": 0,
+      "dead_lettered_total": 0
+    },
+    "cache_l1_entries": 2997,
+    "cache_l1_hit_rate": 0.9621
+  },
+  "cleanup": {
+    "requested": 0,
+    "deleted": 0,
+    "failed_batches": 0
+  },
+  "limitations": [
+    "HTTP load measurements reflect network + edge + app latency; they do not prove DB transaction safety.",
+    "Analytics durability / crash recovery require infrastructure-level tests (not HTTP response codes alone).",
+    "Unavailable host-level metrics (CPU, RAM, PG wait time) are labeled NOT AVAILABLE."
+  ]
+}

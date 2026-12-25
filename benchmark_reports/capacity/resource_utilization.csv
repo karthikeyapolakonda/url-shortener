@@ -1,0 +1,43 @@
+workload,generator,workers,concurrency,server_cpu_pct,server_rss_mb,loadgen_cpu_pct,loadgen_rss_mb
+redirect_hot_l1,asyncio_tcp,1,100,113.1,162.6,51.2,124.2
+redirect_hot_l1,asyncio_tcp,1,250,100.0,195.4,51.8,132.8
+redirect_hot_l1,asyncio_tcp,1,500,98.9,231.8,49.6,147.5
+redirect_hot_l1,asyncio_tcp,1,1000,99.2,309.0,51.5,182.1
+redirect_hot_l1,asyncio_tcp,1,2000,99.6,424.5,50.0,258.2
+redirect_hot_l1,asyncio_tcp,1,5000,99.3,369.2,49.7,205.9
+redirect_cold_distinct,asyncio_tcp,1,100,100.0,184.9,21.0,121.5
+redirect_cold_distinct,asyncio_tcp,1,250,90.2,159.2,19.3,131.4
+redirect_cold_distinct,asyncio_tcp,1,500,97.3,164.8,10.5,147.5
+singleflight_stampede_1key,asyncio_tcp_barrier,1,100,97.7,101.3,0.0,112.3
+singleflight_stampede_1key,asyncio_tcp_barrier,1,250,99.7,120.4,33.2,123.8
+singleflight_stampede_1key,asyncio_tcp_barrier,1,500,100.2,158.2,40.1,142.1
+singleflight_stampede_1key,asyncio_tcp_barrier,1,1000,66.8,174.2,33.4,179.6
+link_create_single,httpx_async,1,10,80.8,101.5,NOT AVAILABLE,NOT AVAILABLE
+link_create_single,httpx_async,1,50,58.8,113.4,NOT AVAILABLE,NOT AVAILABLE
+link_create_single,httpx_async,1,100,66.3,106.8,NOT AVAILABLE,NOT AVAILABLE
+link_create_bulk100,httpx_async,1,1,78.1,109.0,NOT AVAILABLE,NOT AVAILABLE
+link_create_bulk100,httpx_async,1,5,70.1,111.0,NOT AVAILABLE,NOT AVAILABLE
+link_create_bulk100,httpx_async,1,10,56.6,114.9,NOT AVAILABLE,NOT AVAILABLE
+analytics_memory_durable,asyncio_tcp,1,200,105.2,140.3,NOT AVAILABLE,NOT AVAILABLE
+analytics_outbox_baseline,asyncio_tcp,1,50,71.1,120.5,NOT AVAILABLE,NOT AVAILABLE
+analytics_outbox_baseline,asyncio_tcp,1,100,62.0,122.8,NOT AVAILABLE,NOT AVAILABLE
+analytics_outbox_baseline,asyncio_tcp,1,250,63.4,131.9,NOT AVAILABLE,NOT AVAILABLE
+analytics_outbox_exp1_core_insert,asyncio_tcp,1,50,55.4,107.1,NOT AVAILABLE,NOT AVAILABLE
+analytics_outbox_exp1_core_insert,asyncio_tcp,1,100,65.7,111.6,NOT AVAILABLE,NOT AVAILABLE
+analytics_outbox_exp1_core_insert,asyncio_tcp,1,250,59.5,129.3,NOT AVAILABLE,NOT AVAILABLE
+api_key_read_links,httpx_async,1,50,116.7,131.8,NOT AVAILABLE,NOT AVAILABLE
+api_key_read_links,httpx_async,1,100,55.6,111.2,NOT AVAILABLE,NOT AVAILABLE
+locust_anon_c100_baseline,locust_gevent,1,100,41.5,160.3,85.0,73.9
+locust_anon_c250_baseline,locust_gevent,1,250,41.5,215.7,90.8,85.9
+locust_anon_c500_baseline,locust_gevent,1,500,39.2,269.6,86.2,98.5
+locust_mixed_c100_baseline,locust_gevent,1,100,285.5,412.8,31.8,73.2
+locust_mixed_c250_baseline,locust_gevent,1,250,260.4,393.3,34.4,82.5
+locust_apikey_c50_baseline,locust_gevent,1,50,45.5,147.1,24.9,69.4
+locust_mixed_c100_exp2_after,locust_gevent,1,100,115.0,154.8,69.6,NOT AVAILABLE
+locust_mixed_c250_exp2_after,locust_gevent,1,250,126.9,159.4,78.6,NOT AVAILABLE
+multiworker_1p_hot,asyncio_tcp,1,500,98.8,158.2,55.6,146.3
+multiworker_1p_hot,asyncio_tcp,1,1000,95.2,222.5,49.0,182.6
+multiworker_2p_hot,asyncio_tcp,2,500,175.6,343.1,77.8,149.6
+multiworker_2p_hot,asyncio_tcp,2,1000,202.1,407.4,87.5,183.1
+multiworker_4p_hot,asyncio_tcp,4,500,224.7,684.8,85.0,149.9
+multiworker_4p_hot,asyncio_tcp,4,1000,233.1,807.9,81.6,183.7

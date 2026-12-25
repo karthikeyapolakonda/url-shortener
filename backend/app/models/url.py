@@ -9,7 +9,9 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    desc,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -54,6 +56,21 @@ class Link(Base):
     __tablename__ = "links"
     __table_args__ = (
         Index("ix_links_owner_created_at", "owner_id", "created_at"),
+        Index("ix_links_owner_created_id_desc", "owner_id", desc("created_at"), desc("id")),
+        Index(
+            "ix_links_owner_active_created_id_desc",
+            "owner_id",
+            "is_active",
+            desc("created_at"),
+            desc("id"),
+        ),
+        Index(
+            "ix_links_active_created_id_desc",
+            desc("created_at"),
+            desc("id"),
+            postgresql_where=text("is_active = true"),
+            postgresql_include=["short_code"],
+        ),
         Index("ix_links_expires_at", "expires_at"),
         Index("ix_links_is_active_expires_at", "is_active", "expires_at"),
         Index("ix_links_owner_clicks", "owner_id", "clicks"),

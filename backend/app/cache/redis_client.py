@@ -378,11 +378,13 @@ class RedisGateway:
                 self._client = InMemoryRedis(max_keys=settings.in_memory_redis_max_keys)
                 self._incr_script = None
             else:
-                self._pool = redis.ConnectionPool.from_url(
+                self._pool = redis.BlockingConnectionPool.from_url(
                     self.url,
                     encoding="utf-8",
                     decode_responses=True,
                     max_connections=settings.redis_max_connections,
+                    # Queue burst callers cleanly instead of raising MaxConnectionsError past max_connections
+                    timeout=max(2.0, settings.redis_socket_timeout_seconds * 2),
                     socket_connect_timeout=settings.redis_connect_timeout_seconds,
                     socket_timeout=settings.redis_socket_timeout_seconds,
                     health_check_interval=30,

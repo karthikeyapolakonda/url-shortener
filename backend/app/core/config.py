@@ -1,11 +1,11 @@
 import json
 import os
 import socket
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     db_pool_timeout_seconds: float = Field(default=10.0, gt=0)
     db_pool_recycle_seconds: int = 1800
     db_pool_pre_ping: bool = True
+    # When true, fail startup fast if SQLite or memory:// Redis is configured (for real-infra benchmarks)
+    strict_infra_mode: bool = False
     db_use_pgbouncer: bool = False
     db_use_null_pool: bool = False
     db_statement_cache_size: int | None = Field(default=None, ge=0)
@@ -35,8 +37,8 @@ class Settings(BaseSettings):
     sqlite_busy_timeout_ms: int = Field(default=15000, ge=500)
 
     base_url: str = "http://localhost:8000"
-    frontend_origins: list[str] = ["http://localhost:3000"]
-    trusted_hosts: list[str] = ["*"]
+    frontend_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+    trusted_hosts: Annotated[list[str], NoDecode] = ["*"]
     trust_proxy_headers: bool = False
     trusted_proxy_hops: int = Field(default=1, ge=1, le=10)
     trusted_geo_country_header: str | None = None
@@ -97,13 +99,17 @@ class Settings(BaseSettings):
     analytics_stream_key: str = "stream:v1:clicks"
     analytics_dlq_stream_key: str = "stream:v1:clicks:dlq"
     analytics_consumer_group: str = "cg_analytics_v1"
-    analytics_consumer_name: str = Field(default_factory=lambda: f"worker-{socket.gethostname()}-{os.getpid()}")
+    analytics_consumer_name: str = Field(
+        default_factory=lambda: f"worker-{socket.gethostname()}-{os.getpid()}"
+    )
     analytics_claim_idle_ms: int = Field(default=30_000, ge=100)
     analytics_stream_maxlen: int = Field(default=2_000_000, ge=1000)
     analytics_outbox_retention_hours: int = Field(default=24, ge=1, le=720)
     analytics_store_raw_events: bool = True
     analytics_raw_event_sample_rate: float = Field(default=1.0, ge=0.0, le=1.0)
     analytics_rollup_enabled: bool = True
+    analytics_breakdown_cache_ttl_seconds: float = Field(default=10.0, ge=0.0, le=300.0)
+    analytics_breakdown_cache_max_size: int = Field(default=512, ge=16, le=10_000)
     analytics_ip_hash_salt: str = "change-this-analytics-salt-in-production"
 
     expiration_worker_enabled: bool = True
@@ -170,6 +176,20 @@ class Settings(BaseSettings):
             cleaned.append((key, val))
         return urlunsplit((scheme, parts.netloc, parts.path, urlencode(cleaned), parts.fragment))
 
+    @field_validator("db_statement_cache_size", mode="before")
+    @classmethod
+    def parse_optional_int(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("analytics_consumer_name", mode="before")
+    @classmethod
+    def normalize_consumer_name(cls, value: Any) -> Any:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return f"worker-{socket.gethostname()}-{os.getpid()}"
+        return value
+
     @field_validator("frontend_origins", "trusted_hosts", mode="before")
     @classmethod
     def parse_string_list(cls, value: Any) -> Any:
@@ -205,6 +225,16 @@ class Settings(BaseSettings):
                 raise ValueError("ANALYTICS_IP_HASH_SALT must be customized in production")
             if self.expose_dev_tokens:
                 raise ValueError("EXPOSE_DEV_TOKENS must be false in production")
+        if self.strict_infra_mode:
+            if self.database_url.startswith("sqlite"):
+                raise ValueError("STRICT_INFRA_MODE forbids SQLite DATABASE_URL; use postgresql+asyncpg://")
+            if self.redis_enabled:
+                if self.effective_redis_cache_url.startswith("memory://"):
+                    raise ValueError("STRICT_INFRA_MODE forbids memory:// REDIS_CACHE_URL; use redis:// or rediss://")
+                if self.analytics_backend == "streams" and self.effective_redis_streams_url.startswith("memory://"):
+                    raise ValueError(
+                        "STRICT_INFRA_MODE forbids memory:// REDIS_STREAMS_URL for streams backend"
+                    )
         return self
 
 

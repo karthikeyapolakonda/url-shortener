@@ -443,3 +443,110 @@ async def test_outbox_idle_backoff_and_immediate_wake(monkeypatch: pytest.Monkey
     assert await buf._wait_outbox_idle(5.0) is True
     await waker
     assert not buf._outbox_wake.is_set()
+
+
+async def test_redis_gateway_uses_blocking_pool_and_handles_burst_without_max_connections_error(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Regression test for CI run 51741756443: 400 concurrent callers on max_connections=100."""
+    import asyncio
+
+    import redis.asyncio as aioredis
+    from redis.exceptions import MaxConnectionsError
+
+    from app.cache.redis_client import RedisGateway
+
+    monkeypatch.setattr(settings, "redis_cache_url", "redis://127.0.0.1:6379/0")
+    gw = RedisGateway(url_getter=lambda: settings.redis_cache_url, name="cache")
+    _ = gw.client
+    assert isinstance(gw._pool, aioredis.BlockingConnectionPool)
+    assert gw._pool.max_connections == settings.redis_max_connections
+    assert gw._pool.timeout == max(2.0, settings.redis_socket_timeout_seconds * 2)
+    await gw.close()
+
+    class _NoopConn(aioredis.Connection):
+        @property
+        def is_connected(self) -> bool:
+            return True
+
+        async def connect(self) -> None:
+            await asyncio.sleep(0)
+
+        async def connect_check_health(self, check_health: bool = True, retry_socket_connect: bool = True) -> None:
+            _ = (check_health, retry_socket_connect)
+            await asyncio.sleep(0)
+
+        async def can_read(self) -> bool:
+            return False
+
+        async def can_read_destructive(self) -> bool:
+            return False
+
+        async def check_health(self) -> None:
+            return None
+
+        async def disconnect(self, nowait: bool = False) -> None:
+            _ = nowait
+
+    async def _run_burst(pool: aioredis.ConnectionPool) -> list[BaseException | None]:
+        async def _op() -> None:
+            conn = await pool.get_connection()
+            try:
+                await asyncio.sleep(0.01)
+            finally:
+                await pool.release(conn)
+
+        return await asyncio.gather(*(_op() for _ in range(400)), return_exceptions=True)
+
+    # Confirm old non-blocking ConnectionPool reproduces MaxConnectionsError at 4x oversubscription
+    nb_pool = aioredis.ConnectionPool(connection_class=_NoopConn, max_connections=100)
+    nb_res = await _run_burst(nb_pool)
+    assert sum(1 for r in nb_res if isinstance(r, MaxConnectionsError)) > 0
+
+    # Confirm BlockingConnectionPool queues cleanly with zero errors across all 400 callers
+    b_pool = aioredis.BlockingConnectionPool(connection_class=_NoopConn, max_connections=100, timeout=5.0)
+    b_res = await _run_burst(b_pool)
+    assert [r for r in b_res if isinstance(r, BaseException)] == []
+
+
+def test_settings_parses_env_example_with_compose_overrides(monkeypatch: pytest.MonkeyPatch):
+    """Regression test for CI run 51764380229: api env_file=./backend/.env.example crashed Settings()."""
+    from pathlib import Path
+
+    from app.core.config import Settings
+
+    env_example = Path(__file__).resolve().parents[2] / ".env.example"
+    for raw_line in env_example.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        monkeypatch.setenv(key.strip(), value.strip())
+
+    # Apply docker-compose.yml api production overrides
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("STRICT_INFRA_MODE", "true")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://postgres:testpw@pgbouncer:5432/url_shortener")
+    monkeypatch.setenv("READ_DATABASE_URL", "")
+    monkeypatch.setenv("DB_USE_PGBOUNCER", "true")
+    monkeypatch.setenv("DB_USE_NULL_POOL", "true")
+    monkeypatch.setenv("JWT_SECRET_KEY", "x" * 64)
+    monkeypatch.setenv("ANALYTICS_IP_HASH_SALT", "y" * 32)
+    monkeypatch.setenv("EXPOSE_DEV_TOKENS", "false")
+
+    parsed = Settings(_env_file=None)
+    assert parsed.frontend_origins == ["http://localhost:3000"]
+    assert parsed.trusted_hosts == ["*"]
+    assert parsed.db_statement_cache_size is None
+    assert parsed.analytics_consumer_name.startswith("worker-")
+
+    # Verify comma-separated, JSON array, explicit int, and explicit consumer name still work
+    monkeypatch.setenv("FRONTEND_ORIGINS", "https://a.example, https://b.example")
+    monkeypatch.setenv("TRUSTED_HOSTS", '["api.example.com", "localhost"]')
+    monkeypatch.setenv("DB_STATEMENT_CACHE_SIZE", "0")
+    monkeypatch.setenv("ANALYTICS_CONSUMER_NAME", "analytics-worker-9")
+    parsed_custom = Settings(_env_file=None)
+    assert parsed_custom.frontend_origins == ["https://a.example", "https://b.example"]
+    assert parsed_custom.trusted_hosts == ["api.example.com", "localhost"]
+    assert parsed_custom.db_statement_cache_size == 0
+    assert parsed_custom.analytics_consumer_name == "analytics-worker-9"

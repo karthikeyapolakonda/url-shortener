@@ -1,0 +1,84 @@
+# Distributed Locust override compatible with the root docker-compose.yml network.
+# Opt-in via `--profile loadtest` so normal `docker compose up` never starts load generators.
+# NEVER point this at live Render, Neon, Upstash, or Vercel endpoints.
+#
+# Usage (from repository root, after `NGINX_CONFIG=./nginx/nginx.benchmark.conf docker compose up -d`):
+#   docker compose -f docker-compose.yml -f loadtest/locust/docker-compose.locust.yml \
+#     --profile loadtest up --scale locust-worker=4 --abort-on-container-exit locust-master locust-worker
+
+services:
+  locust-master:
+    image: locustio/locust:2.32.10
+    profiles: ["loadtest"]
+    working_dir: /mnt/locust
+    environment:
+      LOADTEST_ENV: ${LOADTEST_ENV:-local}
+      ALLOWED_LOCAL_HOSTS: ${ALLOWED_LOCAL_HOSTS:-nginx,api}
+      LOCUST_HOST: ${LOCUST_HOST:-http://nginx:80}
+      LOADTEST_PROFILE: ${LOADTEST_PROFILE:-custom}
+      LOADTEST_WORKLOAD: ${LOADTEST_WORKLOAD:-mixed}
+      WAIT_MIN_SECONDS: ${WAIT_MIN_SECONDS:-0.05}
+      WAIT_MAX_SECONDS: ${WAIT_MAX_SECONDS:-0.2}
+      ANON_INCLUDE_HEALTH: ${ANON_INCLUDE_HEALTH:-false}
+      SHORT_CODES_FILE: ${SHORT_CODES_FILE:-/mnt/locust/test_data/codes.json}
+      TEST_USER_BEARER_TOKEN: ${TEST_USER_BEARER_TOKEN:-}
+      TEST_API_KEY_READ: ${TEST_API_KEY_READ:-}
+      TEST_API_KEY_WRITE: ${TEST_API_KEY_WRITE:-}
+      TEST_API_KEY_LIMITED: ${TEST_API_KEY_LIMITED:-}
+      MAX_CREATED_LINKS_PER_RUN: ${MAX_CREATED_LINKS_PER_RUN:-500}
+      CLEANUP_CREATED_LINKS: ${CLEANUP_CREATED_LINKS:-true}
+      COLLECT_OPS_STATS: ${COLLECT_OPS_STATS:-true}
+      OPS_STATS_INTERVAL_SECONDS: ${OPS_STATS_INTERVAL_SECONDS:-15}
+      CONFIRM_STAGING_STRESS: ${CONFIRM_STAGING_STRESS:-false}
+      LOADTEST_REPORTS_DIR: /mnt/locust/reports
+    volumes:
+      - ./loadtest:/mnt/locust/loadtest:ro
+      - ${LOCUST_DATA_DIR:-./benchmark_reports/real_infra_phase11/data}:/mnt/locust/test_data:ro
+      - ${LOCUST_RESULTS_DIR:-./benchmark_reports/real_infra_phase11/raw/locust}:/mnt/locust/reports
+    ports:
+      - "8089:8089"
+    command: >-
+      -f /mnt/locust/loadtest/locust/locustfile.py
+      --master
+      --expect-workers ${LOCUST_WORKERS:-4}
+      --headless
+      -u ${LOCUST_USERS:-100}
+      -r ${LOCUST_SPAWN_RATE:-20}
+      -t ${LOCUST_RUN_TIME:-3m}
+      --only-summary
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+  locust-worker:
+    image: locustio/locust:2.32.10
+    profiles: ["loadtest"]
+    working_dir: /mnt/locust
+    environment:
+      LOADTEST_ENV: ${LOADTEST_ENV:-local}
+      ALLOWED_LOCAL_HOSTS: ${ALLOWED_LOCAL_HOSTS:-nginx,api}
+      LOCUST_HOST: ${LOCUST_HOST:-http://nginx:80}
+      LOADTEST_PROFILE: ${LOADTEST_PROFILE:-custom}
+      LOADTEST_WORKLOAD: ${LOADTEST_WORKLOAD:-mixed}
+      WAIT_MIN_SECONDS: ${WAIT_MIN_SECONDS:-0.05}
+      WAIT_MAX_SECONDS: ${WAIT_MAX_SECONDS:-0.2}
+      ANON_INCLUDE_HEALTH: ${ANON_INCLUDE_HEALTH:-false}
+      SHORT_CODES_FILE: ${SHORT_CODES_FILE:-/mnt/locust/test_data/codes.json}
+      TEST_USER_BEARER_TOKEN: ${TEST_USER_BEARER_TOKEN:-}
+      TEST_API_KEY_READ: ${TEST_API_KEY_READ:-}
+      TEST_API_KEY_WRITE: ${TEST_API_KEY_WRITE:-}
+      TEST_API_KEY_LIMITED: ${TEST_API_KEY_LIMITED:-}
+      MAX_CREATED_LINKS_PER_RUN: ${MAX_CREATED_LINKS_PER_RUN:-500}
+      CLEANUP_CREATED_LINKS: "false"
+      COLLECT_OPS_STATS: "false"
+      CONFIRM_STAGING_STRESS: ${CONFIRM_STAGING_STRESS:-false}
+      LOADTEST_REPORTS_DIR: /tmp/locust_worker_reports
+    volumes:
+      - ./loadtest:/mnt/locust/loadtest:ro
+      - ${LOCUST_DATA_DIR:-./benchmark_reports/real_infra_phase11/data}:/mnt/locust/test_data:ro
+    command: >-
+      -f /mnt/locust/loadtest/locust/locustfile.py
+      --worker
+      --master-host locust-master
+    depends_on:
+      - locust-master

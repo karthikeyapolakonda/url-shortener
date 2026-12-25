@@ -1,0 +1,456 @@
+{
+  "experiment": "exp2_breakdown_ttl_singleflight_cache",
+  "seeded_click_events": 106000,
+  "runs": [
+    {
+      "label": "mixed_c100",
+      "report_dir": "C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\loadtest\\locust\\reports\\capacity\\exp2_after\\mixed_c100\\2026-12-25_035628_local_custom",
+      "html_report": "C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\loadtest\\locust\\reports\\capacity\\exp2_after\\mixed_c100\\2026-12-25_035628_local_custom\\report.html",
+      "summary": {
+        "verdict": "PASS",
+        "threshold_notes": [],
+        "environment": "local",
+        "target_host": "http://127.0.0.1:54115",
+        "profile": "custom",
+        "workload": "mixed",
+        "user_classes": [
+          "MixedTrafficUser"
+        ],
+        "users": 100,
+        "spawn_rate": 25.0,
+        "configured_duration_seconds": 25,
+        "actual_duration_seconds": 25.19,
+        "started_at": "2026-12-25T03:56:28.137061+00:00",
+        "finished_at": "2026-12-25T03:56:53.313439+00:00",
+        "overall": {
+          "total_requests": 12076,
+          "successful_requests": 12076,
+          "failed_requests": 0,
+          "failure_rate_pct": 0.0,
+          "rps": 479.43,
+          "avg_ms": 49.26,
+          "median_ms": 130.0,
+          "p50_ms": 130.0,
+          "p90_ms": 570.0,
+          "p95_ms": 1200.0,
+          "p99_ms": 2900.0,
+          "max_ms": 4565.77,
+          "redirect_p95_ms": 73.0,
+          "redirect_p99_ms": 150.0
+        },
+        "http_status_distribution": {
+          "200": 1970,
+          "201": 1066,
+          "307": 9040
+        },
+        "http_5xx_count": 0,
+        "connection_errors": 0,
+        "top_errors": {},
+        "auto_stop": {
+          "triggered": false,
+          "reason": ""
+        },
+        "endpoints": [
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/breakdown",
+            "requests": 129,
+            "failures": 0,
+            "rps": 5.32,
+            "avg_ms": 99.2,
+            "median_ms": 18.0,
+            "p50_ms": 18.0,
+            "p90_ms": 330.0,
+            "p95_ms": 590.0,
+            "p99_ms": 1100.0,
+            "max_ms": 1145.43
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/popular",
+            "requests": 134,
+            "failures": 0,
+            "rps": 5.53,
+            "avg_ms": 76.04,
+            "median_ms": 64.0,
+            "p50_ms": 64.0,
+            "p90_ms": 130.0,
+            "p95_ms": 160.0,
+            "p99_ms": 270.0,
+            "max_ms": 399.31
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/summary",
+            "requests": 118,
+            "failures": 0,
+            "rps": 4.87,
+            "avg_ms": 122.29,
+            "median_ms": 110.0,
+            "p50_ms": 110.0,
+            "p90_ms": 200.0,
+            "p95_ms": 240.0,
+            "p99_ms": 580.0,
+            "max_ms": 616.46
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/timeseries",
+            "requests": 114,
+            "failures": 0,
+            "rps": 4.7,
+            "avg_ms": 93.76,
+            "median_ms": 80.0,
+            "p50_ms": 80.0,
+            "p90_ms": 170.0,
+            "p95_ms": 220.0,
+            "p99_ms": 280.0,
+            "max_ms": 298.8
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/links",
+            "requests": 1199,
+            "failures": 0,
+            "rps": 49.46,
+            "avg_ms": 84.84,
+            "median_ms": 72.0,
+            "p50_ms": 72.0,
+            "p90_ms": 150.0,
+            "p95_ms": 180.0,
+            "p99_ms": 300.0,
+            "max_ms": 618.53
+          },
+          {
+            "method": "GET",
+            "name": "GET /{short_code} [mixed]",
+            "requests": 9040,
+            "failures": 0,
+            "rps": 372.9,
+            "avg_ms": 16.32,
+            "median_ms": 7.0,
+            "p50_ms": 7.0,
+            "p90_ms": 44.0,
+            "p95_ms": 73.0,
+            "p99_ms": 150.0,
+            "max_ms": 522.83
+          },
+          {
+            "method": "PATCH",
+            "name": "PATCH /api/links/{short_code}",
+            "requests": 276,
+            "failures": 0,
+            "rps": 11.39,
+            "avg_ms": 251.07,
+            "median_ms": 120.0,
+            "p50_ms": 120.0,
+            "p90_ms": 570.0,
+            "p95_ms": 1200.0,
+            "p99_ms": 2800.0,
+            "max_ms": 3107.54
+          },
+          {
+            "method": "POST",
+            "name": "POST /api/links",
+            "requests": 980,
+            "failures": 0,
+            "rps": 40.43,
+            "avg_ms": 210.53,
+            "median_ms": 120.0,
+            "p50_ms": 120.0,
+            "p90_ms": 330.0,
+            "p95_ms": 670.0,
+            "p99_ms": 2000.0,
+            "max_ms": 4565.77
+          },
+          {
+            "method": "POST",
+            "name": "POST /api/links/bulk",
+            "requests": 86,
+            "failures": 0,
+            "rps": 3.55,
+            "avg_ms": 254.01,
+            "median_ms": 130.0,
+            "p50_ms": 130.0,
+            "p90_ms": 450.0,
+            "p95_ms": 630.0,
+            "p99_ms": 2900.0,
+            "max_ms": 2913.82
+          }
+        ],
+        "resource_metrics": {
+          "backend_cpu_pct": "NOT AVAILABLE",
+          "backend_memory_mb": "NOT AVAILABLE",
+          "load_generator_cpu_pct": 71.3,
+          "load_generator_rss_mb": 76.0,
+          "postgres_pool": {
+            "size": 5,
+            "checked_out": 6,
+            "overflow": 1
+          },
+          "db_pool_wait_ms": "NOT AVAILABLE",
+          "redis_cache": {
+            "mode": "memory",
+            "circuit_breaker_state": "closed"
+          },
+          "redis_streams": {
+            "mode": "memory",
+            "circuit_breaker_state": "closed"
+          },
+          "analytics_backlog": {
+            "backend": "memory",
+            "queue_depth": 14,
+            "enqueued_total": 9063,
+            "flushed_total": 9021,
+            "rejected_total": 0,
+            "dead_lettered_total": 0
+          },
+          "cache_l1_entries": 3169,
+          "cache_l1_hit_rate": 0.7665
+        },
+        "cleanup": {
+          "requested": 1410,
+          "deleted": 1410,
+          "failed_batches": 0
+        },
+        "limitations": [
+          "HTTP load measurements reflect network + edge + app latency; they do not prove DB transaction safety.",
+          "Analytics durability / crash recovery require infrastructure-level tests (not HTTP response codes alone).",
+          "Unavailable host-level metrics (CPU, RAM, PG wait time) are labeled NOT AVAILABLE."
+        ]
+      },
+      "resource_samples": {
+        "samples": 27,
+        "server_cpu_avg_pct": 115.0,
+        "server_cpu_peak_pct": 213.8,
+        "server_rss_peak_mb": 154.8,
+        "loadgen_cpu_avg_pct": 69.6
+      }
+    },
+    {
+      "label": "mixed_c250",
+      "report_dir": "C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\loadtest\\locust\\reports\\capacity\\exp2_after\\mixed_c250\\2026-12-25_035655_local_custom",
+      "html_report": "C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\loadtest\\locust\\reports\\capacity\\exp2_after\\mixed_c250\\2026-12-25_035655_local_custom\\report.html",
+      "summary": {
+        "verdict": "PASS",
+        "threshold_notes": [],
+        "environment": "local",
+        "target_host": "http://127.0.0.1:54115",
+        "profile": "custom",
+        "workload": "mixed",
+        "user_classes": [
+          "MixedTrafficUser"
+        ],
+        "users": 250,
+        "spawn_rate": 50.0,
+        "configured_duration_seconds": 25,
+        "actual_duration_seconds": 25.33,
+        "started_at": "2026-12-25T03:56:55.173634+00:00",
+        "finished_at": "2026-12-25T03:57:20.503318+00:00",
+        "overall": {
+          "total_requests": 14432,
+          "successful_requests": 14432,
+          "failed_requests": 0,
+          "failure_rate_pct": 0.0,
+          "rps": 569.8,
+          "avg_ms": 230.79,
+          "median_ms": 900.0,
+          "p50_ms": 900.0,
+          "p90_ms": 1600.0,
+          "p95_ms": 2100.0,
+          "p99_ms": 3200.0,
+          "max_ms": 7792.47,
+          "redirect_p95_ms": 110.0,
+          "redirect_p99_ms": 940.0
+        },
+        "http_status_distribution": {
+          "200": 2400,
+          "201": 1080,
+          "307": 10952
+        },
+        "http_5xx_count": 0,
+        "connection_errors": 0,
+        "top_errors": {},
+        "auto_stop": {
+          "triggered": false,
+          "reason": ""
+        },
+        "endpoints": [
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/breakdown",
+            "requests": 135,
+            "failures": 0,
+            "rps": 5.53,
+            "avg_ms": 197.59,
+            "median_ms": 27.0,
+            "p50_ms": 27.0,
+            "p90_ms": 850.0,
+            "p95_ms": 1400.0,
+            "p99_ms": 1998.34,
+            "max_ms": 1998.34
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/popular",
+            "requests": 145,
+            "failures": 0,
+            "rps": 5.94,
+            "avg_ms": 755.92,
+            "median_ms": 820.0,
+            "p50_ms": 820.0,
+            "p90_ms": 1300.0,
+            "p95_ms": 1600.0,
+            "p99_ms": 2100.0,
+            "max_ms": 2287.76
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/summary",
+            "requests": 147,
+            "failures": 0,
+            "rps": 6.02,
+            "avg_ms": 804.92,
+            "median_ms": 890.0,
+            "p50_ms": 890.0,
+            "p90_ms": 1100.0,
+            "p95_ms": 1300.0,
+            "p99_ms": 1800.0,
+            "max_ms": 1934.2
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/analytics/timeseries",
+            "requests": 159,
+            "failures": 0,
+            "rps": 6.51,
+            "avg_ms": 768.06,
+            "median_ms": 820.0,
+            "p50_ms": 820.0,
+            "p90_ms": 1300.0,
+            "p95_ms": 1700.0,
+            "p99_ms": 2100.0,
+            "max_ms": 2475.28
+          },
+          {
+            "method": "GET",
+            "name": "GET /api/links",
+            "requests": 1525,
+            "failures": 0,
+            "rps": 62.43,
+            "avg_ms": 760.02,
+            "median_ms": 830.0,
+            "p50_ms": 830.0,
+            "p90_ms": 1200.0,
+            "p95_ms": 1600.0,
+            "p99_ms": 1900.0,
+            "max_ms": 3274.34
+          },
+          {
+            "method": "GET",
+            "name": "GET /{short_code} [mixed]",
+            "requests": 10952,
+            "failures": 0,
+            "rps": 448.34,
+            "avg_ms": 51.02,
+            "median_ms": 12.0,
+            "p50_ms": 12.0,
+            "p90_ms": 58.0,
+            "p95_ms": 110.0,
+            "p99_ms": 940.0,
+            "max_ms": 2463.82
+          },
+          {
+            "method": "PATCH",
+            "name": "PATCH /api/links/{short_code}",
+            "requests": 289,
+            "failures": 0,
+            "rps": 11.83,
+            "avg_ms": 812.63,
+            "median_ms": 850.0,
+            "p50_ms": 850.0,
+            "p90_ms": 1300.0,
+            "p95_ms": 1700.0,
+            "p99_ms": 3200.0,
+            "max_ms": 6481.04
+          },
+          {
+            "method": "POST",
+            "name": "POST /api/links",
+            "requests": 975,
+            "failures": 0,
+            "rps": 39.91,
+            "avg_ms": 926.39,
+            "median_ms": 900.0,
+            "p50_ms": 900.0,
+            "p90_ms": 1600.0,
+            "p95_ms": 1900.0,
+            "p99_ms": 3200.0,
+            "max_ms": 7792.47
+          },
+          {
+            "method": "POST",
+            "name": "POST /api/links/bulk",
+            "requests": 105,
+            "failures": 0,
+            "rps": 4.3,
+            "avg_ms": 934.42,
+            "median_ms": 900.0,
+            "p50_ms": 900.0,
+            "p90_ms": 1500.0,
+            "p95_ms": 2100.0,
+            "p99_ms": 2700.0,
+            "max_ms": 3403.85
+          }
+        ],
+        "resource_metrics": {
+          "backend_cpu_pct": "NOT AVAILABLE",
+          "backend_memory_mb": "NOT AVAILABLE",
+          "load_generator_cpu_pct": 80.3,
+          "load_generator_rss_mb": 84.6,
+          "postgres_pool": {
+            "size": 5,
+            "checked_out": 15,
+            "overflow": 10
+          },
+          "db_pool_wait_ms": "NOT AVAILABLE",
+          "redis_cache": {
+            "mode": "memory",
+            "circuit_breaker_state": "closed"
+          },
+          "redis_streams": {
+            "mode": "memory",
+            "circuit_breaker_state": "closed"
+          },
+          "analytics_backlog": {
+            "backend": "memory",
+            "queue_depth": 1441,
+            "enqueued_total": 19886,
+            "flushed_total": 17945,
+            "rejected_total": 0,
+            "dead_lettered_total": 0
+          },
+          "cache_l1_entries": 3977,
+          "cache_l1_hit_rate": 0.8631
+        },
+        "cleanup": {
+          "requested": 1500,
+          "deleted": 1500,
+          "failed_batches": 0
+        },
+        "limitations": [
+          "HTTP load measurements reflect network + edge + app latency; they do not prove DB transaction safety.",
+          "Analytics durability / crash recovery require infrastructure-level tests (not HTTP response codes alone).",
+          "Unavailable host-level metrics (CPU, RAM, PG wait time) are labeled NOT AVAILABLE."
+        ]
+      },
+      "resource_samples": {
+        "samples": 27,
+        "server_cpu_avg_pct": 126.9,
+        "server_cpu_peak_pct": 189.2,
+        "server_rss_peak_mb": 159.4,
+        "loadgen_cpu_avg_pct": 78.6
+      }
+    }
+  ]
+}
