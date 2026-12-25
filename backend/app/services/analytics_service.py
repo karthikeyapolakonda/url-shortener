@@ -612,7 +612,6 @@ class ClickAnalyticsBuffer:
                 ANALYTICS_EVENTS_REJECTED_TOTAL.inc()
                 return False
             self._accepted_total += 1
-            self._pending_by_code[short_code] += 1
             ANALYTICS_EVENTS_ENQUEUED_TOTAL.inc()
             return True
 
@@ -657,7 +656,6 @@ class ClickAnalyticsBuffer:
             return False
 
         self._accepted_total += 1
-        self._pending_by_code[ev.short_code] += 1
         self._outbox_wake.set()
         ANALYTICS_EVENTS_ENQUEUED_TOTAL.inc()
         return True

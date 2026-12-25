@@ -27,6 +27,11 @@ on:
         required: false
         default: "100000"
         type: string
+      workload:
+        description: "Locust workload profile ('mixed' or 'anonymous')"
+        required: false
+        default: "mixed"
+        type: string
 
 permissions:
   contents: read
@@ -221,6 +226,7 @@ jobs:
       STAGE_DURATION: ${{ inputs.stage_duration || '60s' }}
       LOCUST_WORKERS: ${{ inputs.locust_workers || '2' }}
       SEED_LINK_COUNT: ${{ inputs.seed_count || '100000' }}
+      LOADTEST_WORKLOAD: ${{ inputs.workload || 'mixed' }}
     steps:
       - uses: actions/checkout@v4
       - name: Strictly validate workflow inputs before infrastructure startup
@@ -243,7 +249,11 @@ jobs:
             echo "INVALID stage_duration='${STAGE_DURATION}': must match 1s-99s or 1m-5m." >&2
             exit 2
           fi
-          echo "Inputs validated: max_users=${MAX_USERS} locust_workers=${LOCUST_WORKERS} seed_count=${SEED_LINK_COUNT} stage_duration=${STAGE_DURATION}"
+          if [[ ! "${LOADTEST_WORKLOAD}" =~ ^(mixed|anonymous)$ ]]; then
+            echo "INVALID workload='${LOADTEST_WORKLOAD}': must be 'mixed' or 'anonymous'." >&2
+            exit 2
+          fi
+          echo "Inputs validated: max_users=${MAX_USERS} locust_workers=${LOCUST_WORKERS} seed_count=${SEED_LINK_COUNT} stage_duration=${STAGE_DURATION} workload=${LOADTEST_WORKLOAD}"
       - name: Generate masked ephemeral run secrets
         run: |
           set -euo pipefail
@@ -285,7 +295,8 @@ jobs:
             --max-users "${MAX_USERS}" \
             --seed-count "${SEED_LINK_COUNT}" \
             --workers "${LOCUST_WORKERS}" \
-            --stage-duration "${STAGE_DURATION}"
+            --stage-duration "${STAGE_DURATION}" \
+            --workload "${LOADTEST_WORKLOAD}"
       - name: Collect redacted Docker Compose logs on failure
         if: failure()
         run: |

@@ -97,6 +97,35 @@ _RUN_STATE: dict[str, Any] = {
     "user_classes": [],
 }
 
+_TELEMETRY_REPORT_KEY = "loadtest_telemetry"
+
+
+def _is_worker_runner(environment: Any) -> bool:
+    runner = getattr(environment, "runner", None)
+    return runner is not None and type(runner).__name__ == "WorkerRunner"
+
+
+def _is_master_runner(environment: Any) -> bool:
+    runner = getattr(environment, "runner", None)
+    return runner is not None and type(runner).__name__ == "MasterRunner"
+
+
+def _extract_overall_percentiles(environment: Any) -> dict[str, float] | None:
+    stats_total = getattr(getattr(environment, "stats", None), "total", None)
+    if stats_total is None or getattr(stats_total, "num_requests", 0) <= 0:
+        return None
+    try:
+        return {
+            "avg_ms": float(stats_total.avg_response_time or 0.0),
+            "p50_ms": float(stats_total.get_response_time_percentile(0.50) or 0.0),
+            "p90_ms": float(stats_total.get_response_time_percentile(0.90) or 0.0),
+            "p95_ms": float(stats_total.get_response_time_percentile(0.95) or 0.0),
+            "p99_ms": float(stats_total.get_response_time_percentile(0.99) or 0.0),
+            "max_ms": float(stats_total.max_response_time or 0.0),
+        }
+    except Exception:
+        return None
+
 
 def _write_locust_csv_and_html(environment: Any, run_dir: Path) -> None:
     """Write stats.csv, stats_history.csv, failures.csv, and report.html inside run_dir."""
@@ -182,6 +211,22 @@ def _on_init(environment: Any, **_kwargs: Any) -> None:
     _RUN_STATE["user_classes"] = [cls.__name__ for cls in _WORKLOAD_MAP.values() if not cls.abstract]
 
 
+@events.report_to_master.add_listener
+def _on_report_to_master(client_id: str, data: dict[str, Any], **_kwargs: Any) -> None:
+    _ = client_id
+    delta = _RUN_STATE["telemetry"].take_delta()
+    if delta["total_requests"]:
+        data[_TELEMETRY_REPORT_KEY] = delta
+
+
+@events.worker_report.add_listener
+def _on_worker_report(client_id: str, data: dict[str, Any], **_kwargs: Any) -> None:
+    _ = client_id
+    delta = data.get(_TELEMETRY_REPORT_KEY) if isinstance(data, dict) else None
+    if isinstance(delta, dict):
+        _RUN_STATE["telemetry"].merge_delta(delta)
+
+
 @events.test_start.add_listener
 def _on_test_start(environment: Any, **_kwargs: Any) -> None:
     cfg: LoadTestConfig | None = _RUN_STATE["cfg"]
@@ -189,9 +234,15 @@ def _on_test_start(environment: Any, **_kwargs: Any) -> None:
         return
     _RUN_STATE["started_at"] = datetime.now(UTC)
     _RUN_STATE["started_mono"] = time.monotonic()
+    telemetry: RunTelemetry = _RUN_STATE["telemetry"]
+    if _is_worker_runner(environment):
+        # Workers piggyback telemetry deltas on Locust's native report_to_master hook;
+        # only master/local coordinates emergency shutdown.
+        _RUN_STATE["watchdog"] = None
+        return
     _RUN_STATE["watchdog"] = start_watchdog_thread(
         environment=environment,
-        telemetry=_RUN_STATE["telemetry"],
+        telemetry=telemetry,
         thresholds=cfg.thresholds,
         stop_event=_RUN_STATE["stop_event"],
         host=cfg.host,
@@ -225,11 +276,6 @@ def _on_request(
     )
 
 
-def _is_worker_runner(environment: Any) -> bool:
-    runner = getattr(environment, "runner", None)
-    return runner is not None and type(runner).__name__ == "WorkerRunner"
-
-
 @events.quitting.add_listener
 def _on_quitting(environment: Any, **_kwargs: Any) -> None:
     stop_event: threading.Event = _RUN_STATE["stop_event"]
@@ -239,9 +285,13 @@ def _on_quitting(environment: Any, **_kwargs: Any) -> None:
     run_dir: Path | None = _RUN_STATE["run_dir"]
     if cfg is None or run_dir is None:
         return
-    # In distributed mode, workers never overwrite master reports; master aggregates final stats.
+    # In distributed mode, workers never overwrite master reports; final stats ride report_to_master.
     if _is_worker_runner(environment):
         return
+
+    # Give workers a brief window to deliver final stats/telemetry messages before report flush.
+    if _is_master_runner(environment):
+        time.sleep(0.5)
 
     cleanup_summary = {"requested": 0, "deleted": 0, "failed_batches": 0}
     if cfg.cleanup_created_links and fixtures is not None and cfg.env != "production":
@@ -259,14 +309,20 @@ def _on_quitting(environment: Any, **_kwargs: Any) -> None:
     started_at = _RUN_STATE["started_at"] or finished_at
     duration_s = max(0.0, time.monotonic() - _RUN_STATE["started_mono"]) if _RUN_STATE["started_mono"] else 0.0
 
-    # Sync telemetry totals from Locust's aggregated stats when running as MasterRunner
+    # Ensure master telemetry totals reflect Locust's authoritative aggregated stats
     telemetry: RunTelemetry = _RUN_STATE["telemetry"]
     stats_total = getattr(getattr(environment, "stats", None), "total", None)
-    if telemetry.total_requests == 0 and stats_total is not None and stats_total.num_requests > 0:
+    if stats_total is not None and stats_total.num_requests > 0:
         with telemetry.lock:
-            telemetry.total_requests = int(stats_total.num_requests)
-            telemetry.failed_requests = int(stats_total.num_failures)
+            telemetry.total_requests = max(telemetry.total_requests, int(stats_total.num_requests))
+            telemetry.failed_requests = max(telemetry.failed_requests, int(stats_total.num_failures))
 
+    early_exit = (
+        (not telemetry.stop_triggered)
+        and cfg.duration_seconds > 0
+        and duration_s < (cfg.duration_seconds * 0.90)
+    )
+    overall_percentiles = _extract_overall_percentiles(environment)
     _write_locust_csv_and_html(environment, run_dir)
     summary = build_summary_payload(
         cfg=cfg,
@@ -277,7 +333,16 @@ def _on_quitting(environment: Any, **_kwargs: Any) -> None:
         duration_seconds=duration_s,
         user_classes=list(_RUN_STATE["user_classes"]),
         cleanup_summary=cleanup_summary,
+        overall_percentiles=overall_percentiles,
+        early_exit=early_exit,
     )
     write_reports(run_dir, summary, secrets=cfg.secret_values())
+    print(
+        f"[loadtest] completion_status={summary['completion_status']} "
+        f"verdict={summary['verdict']} duration={summary['actual_duration_seconds']}s/"
+        f"{summary['configured_duration_seconds']}s "
+        f"auto_stop={summary['auto_stop']['triggered']} reason={summary['auto_stop']['reason']!r}",
+        flush=True,
+    )
     if summary["verdict"] == "FAIL":
         environment.process_exit_code = 1

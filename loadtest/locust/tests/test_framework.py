@@ -396,3 +396,165 @@ def test_distributed_compose_nginx_host_and_worker_guard():
     assert _is_worker_runner(FakeEnv(WorkerRunner())) is True
     assert _is_worker_runner(FakeEnv(MasterRunner())) is False
     assert _is_worker_runner(FakeEnv(None)) is False
+
+
+def test_distributed_watchdog_master_only_and_worker_telemetry_merge():
+    """Regression test for Run #9 early exit (250/500/1000 VUs): workers never quit the cluster."""
+    import threading
+    import time
+
+    from loadtest.locust.config import ThresholdConfig
+    from loadtest.locust.listeners.thresholds import start_watchdog_thread
+    from loadtest.locust.locustfile import (
+        _RUN_STATE,
+        _on_report_to_master,
+        _on_worker_report,
+    )
+
+    class _FakeStatsTotal:
+        num_requests = 50
+        num_failures = 0
+
+        @staticmethod
+        def get_response_time_percentile(p: float) -> float:
+            return 3500.0 if p == 0.95 else 500.0
+
+    class _FakeStats:
+        total = _FakeStatsTotal()
+
+    class WorkerRunner:
+        def __init__(self) -> None:
+            self.quit_called = False
+
+        def quit(self) -> None:
+            self.quit_called = True
+
+    class MasterRunner:
+        def __init__(self) -> None:
+            self.quit_called = False
+
+        def quit(self) -> None:
+            self.quit_called = True
+
+    class _FakeEnv:
+        def __init__(self, runner) -> None:
+            self.runner = runner
+            self.stats = _FakeStats()
+
+    # Defense-in-depth: even if started directly on WorkerRunner, watchdog never calls quit()
+    w_runner = WorkerRunner()
+    w_tel = RunTelemetry()
+    w_stop = threading.Event()
+    t_w = start_watchdog_thread(
+        environment=_FakeEnv(w_runner),
+        telemetry=w_tel,
+        thresholds=ThresholdConfig(emergency_p95_ms=2000.0, min_requests_before_stop=20),
+        stop_event=w_stop,
+        host="http://nginx:80",
+        collect_ops_stats=False,
+        ops_stats_interval_seconds=15.0,
+        stop_file="",
+    )
+    time.sleep(0.15)
+    w_stop.set()
+    t_w.join(timeout=2.0)
+    assert w_runner.quit_called is False
+
+    # MasterRunner DOES coordinate emergency stop and records exact reason
+    m_runner = MasterRunner()
+    m_tel = RunTelemetry()
+    m_stop = threading.Event()
+    t_m = start_watchdog_thread(
+        environment=_FakeEnv(m_runner),
+        telemetry=m_tel,
+        thresholds=ThresholdConfig(emergency_p95_ms=2000.0, min_requests_before_stop=20),
+        stop_event=m_stop,
+        host="http://nginx:80",
+        collect_ops_stats=False,
+        ops_stats_interval_seconds=15.0,
+        stop_file="",
+    )
+    t_m.join(timeout=2.0)
+    m_stop.set()
+    assert m_runner.quit_called is True
+    assert m_tel.stop_triggered is True
+    assert "3500.0 ms" in m_tel.stop_reason
+
+    # Worker telemetry delta ships via report_to_master and merges cleanly on master without double-counting
+    worker_tel = RunTelemetry()
+    worker_tel.record_request(status_code=307, exception=None)
+    worker_tel.record_request(status_code=503, exception=RuntimeError("boom"))
+    _RUN_STATE["telemetry"] = worker_tel
+    payload: dict = {}
+    _on_report_to_master("worker-1", payload)
+    assert worker_tel.snapshot()["total_requests"] == 0
+
+    master_tel = RunTelemetry()
+    _RUN_STATE["telemetry"] = master_tel
+    _on_worker_report("worker-1", payload)
+    _on_worker_report("worker-1", {})
+    snap = master_tel.snapshot()
+    assert snap["total_requests"] == 2
+    assert snap["failed_requests"] == 1
+    assert snap["http_5xx_count"] == 1
+    assert snap["status_counts"] == {"307": 1, "503": 1}
+
+
+def test_overall_percentiles_and_early_exit_distinction():
+    cfg = LoadTestConfig(env="local", host="http://127.0.0.1:8000", profile="moderate", duration_seconds=60)
+    tel = RunTelemetry()
+    for _ in range(100):
+        tel.record_request(status_code=307, exception=None)
+
+    summary_early = build_summary_payload(
+        cfg=cfg,
+        telemetry=tel,
+        endpoint_rows=[
+            {
+                "method": "GET",
+                "name": "GET /{short_code} [mixed]",
+                "requests": 95,
+                "failures": 0,
+                "rps": 19.0,
+                "avg_ms": 10.0,
+                "median_ms": 9.0,
+                "p50_ms": 9.0,
+                "p90_ms": 20.0,
+                "p95_ms": 30.0,
+                "p99_ms": 50.0,
+                "max_ms": 60.0,
+            },
+            {
+                "method": "GET",
+                "name": "GET /api/analytics/summary",
+                "requests": 5,
+                "failures": 0,
+                "rps": 1.0,
+                "avg_ms": 900.0,
+                "median_ms": 900.0,
+                "p50_ms": 900.0,
+                "p90_ms": 1200.0,
+                "p95_ms": 1500.0,
+                "p99_ms": 1600.0,
+                "max_ms": 1600.0,
+            },
+        ],
+        started_at_iso=datetime.now(UTC).isoformat(),
+        finished_at_iso=datetime.now(UTC).isoformat(),
+        duration_seconds=5.5,
+        user_classes=["MixedTrafficUser"],
+        overall_percentiles={
+            "avg_ms": 54.5,
+            "p50_ms": 10.0,
+            "p90_ms": 40.0,
+            "p95_ms": 120.0,
+            "p99_ms": 900.0,
+            "max_ms": 1600.0,
+        },
+        early_exit=True,
+    )
+    assert summary_early["overall"]["p50_ms"] == 10.0
+    assert summary_early["overall"]["p95_ms"] == 120.0
+    assert summary_early["completion_status"] == "EARLY_EXIT"
+    assert summary_early["early_exit"] is True
+    assert summary_early["verdict"] == "FAIL"

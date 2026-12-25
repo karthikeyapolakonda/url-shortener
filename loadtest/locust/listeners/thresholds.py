@@ -49,6 +49,39 @@ class RunTelemetry:
                 if is_connection_error or not status_code:
                     self.connection_errors += 1
 
+    def take_delta(self) -> dict[str, Any]:
+        """Atomically extract accumulated delta counters for worker-to-master shipping."""
+        with self.lock:
+            delta: dict[str, Any] = {
+                "total_requests": self.total_requests,
+                "failed_requests": self.failed_requests,
+                "http_5xx_count": self.http_5xx_count,
+                "connection_errors": self.connection_errors,
+                "status_counts": dict(self.status_counts),
+                "error_messages": dict(self.error_messages),
+            }
+            self.total_requests = 0
+            self.failed_requests = 0
+            self.http_5xx_count = 0
+            self.connection_errors = 0
+            self.status_counts.clear()
+            self.error_messages.clear()
+            return delta
+
+    def merge_delta(self, delta: dict[str, Any]) -> None:
+        """Merge a worker telemetry delta into master's authoritative RunTelemetry."""
+        if not delta:
+            return
+        with self.lock:
+            self.total_requests += int(delta.get("total_requests", 0) or 0)
+            self.failed_requests += int(delta.get("failed_requests", 0) or 0)
+            self.http_5xx_count += int(delta.get("http_5xx_count", 0) or 0)
+            self.connection_errors += int(delta.get("connection_errors", 0) or 0)
+            for k, v in (delta.get("status_counts") or {}).items():
+                self.status_counts[str(k)] += int(v)
+            for k, v in (delta.get("error_messages") or {}).items():
+                self.error_messages[str(k)] += int(v)
+
     def snapshot(self) -> dict[str, Any]:
         with self.lock:
             fail_rate = (self.failed_requests / self.total_requests * 100.0) if self.total_requests else 0.0
@@ -72,13 +105,17 @@ def check_auto_stop(
     *,
     current_p95_ms: float | None = None,
     stop_file: str = "",
+    fallback_total_requests: int = 0,
+    fallback_failed_requests: int = 0,
 ) -> str | None:
     """Return an auto-stop reason string if any emergency condition is breached."""
     if stop_file and Path(stop_file).exists():
         return f"Explicit stop file detected: {stop_file}"
 
     snap = telemetry.snapshot()
-    total = snap["total_requests"]
+    total = max(snap["total_requests"], fallback_total_requests)
+    failed = max(snap["failed_requests"], fallback_failed_requests)
+    fail_rate = (failed / total * 100.0) if total else 0.0
     if snap["http_5xx_count"] >= thresholds.max_5xx_before_stop:
         return f"HTTP 5xx count reached {snap['http_5xx_count']} (limit {thresholds.max_5xx_before_stop})"
     if snap["connection_errors"] >= thresholds.max_conn_errors_before_stop:
@@ -87,9 +124,9 @@ def check_auto_stop(
             f"(limit {thresholds.max_conn_errors_before_stop})"
         )
     if total >= thresholds.min_requests_before_stop:
-        if snap["failure_rate_pct"] > thresholds.auto_stop_failure_rate_pct:
+        if fail_rate > thresholds.auto_stop_failure_rate_pct:
             return (
-                f"Failure rate {snap['failure_rate_pct']:.2f}% exceeded auto-stop threshold "
+                f"Failure rate {fail_rate:.2f}% exceeded auto-stop threshold "
                 f"{thresholds.auto_stop_failure_rate_pct:.2f}%"
             )
         if current_p95_ms is not None and current_p95_ms > thresholds.emergency_p95_ms:
@@ -110,6 +147,7 @@ def evaluate_verdict(
     connection_errors: int,
     stop_triggered: bool,
     thresholds: ThresholdConfig,
+    early_exit: bool = False,
 ) -> tuple[str, list[str]]:
     """Compute final verdict ('PASS', 'WARNING', or 'FAIL') and violation list."""
     violations: list[str] = []
@@ -119,6 +157,8 @@ def evaluate_verdict(
         return "FAIL", ["Zero requests were executed."]
     if stop_triggered:
         violations.append("Run terminated early by automatic safety stop condition.")
+    elif early_exit:
+        violations.append("Run terminated early before completing the configured stage duration.")
     if failure_rate_pct > thresholds.auto_stop_failure_rate_pct:
         violations.append(
             f"Failure rate {failure_rate_pct:.2f}% > auto-stop {thresholds.auto_stop_failure_rate_pct:.2f}%."
@@ -164,8 +204,12 @@ def start_watchdog_thread(
         last_ops_poll = 0.0
         while not stop_event.is_set():
             current_p95: float | None = None
+            fb_total = 0
+            fb_failed = 0
             try:
                 stats_total = environment.stats.total
+                fb_total = int(stats_total.num_requests)
+                fb_failed = int(stats_total.num_failures)
                 if stats_total.num_requests >= thresholds.min_requests_before_stop:
                     current_p95 = float(stats_total.get_response_time_percentile(0.95) or 0.0)
             except Exception:
@@ -176,13 +220,16 @@ def start_watchdog_thread(
                 thresholds,
                 current_p95_ms=current_p95,
                 stop_file=stop_file,
+                fallback_total_requests=fb_total,
+                fallback_failed_requests=fb_failed,
             )
             if reason and not telemetry.stop_triggered:
                 with telemetry.lock:
                     telemetry.stop_triggered = True
                     telemetry.stop_reason = reason
                 runner = getattr(environment, "runner", None)
-                if runner is not None:
+                # Defense-in-depth: never let a WorkerRunner unilaterally abort a distributed run.
+                if runner is not None and type(runner).__name__ != "WorkerRunner":
                     runner.quit()
                 return
 

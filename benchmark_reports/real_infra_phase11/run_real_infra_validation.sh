@@ -28,6 +28,7 @@ MAX_USERS="${MAX_USERS:-1000}"
 SEED_COUNT="${SEED_LINK_COUNT:-100000}"
 LOCUST_WORKERS="${LOCUST_WORKERS:-2}"
 STAGE_DURATION="${STAGE_DURATION:-60s}"
+WORKLOAD="${LOADTEST_WORKLOAD:-mixed}"
 SOAK_5M_DURATION="${SOAK_5M_DURATION:-5m}"
 SOAK_15M_DURATION="${SOAK_15M_DURATION:-15m}"
 SOAK_30M_DURATION="${SOAK_30M_DURATION:-30m}"
@@ -62,6 +63,11 @@ while [[ $# -gt 0 ]]; do
       STAGE_DURATION="$2"
       shift 2
       ;;
+    --workload)
+      [[ $# -ge 2 ]] || { echo "Missing value for --workload" >&2; exit 2; }
+      WORKLOAD="$2"
+      shift 2
+      ;;
     *)
       echo "Unknown argument: $1" >&2
       exit 2
@@ -88,9 +94,13 @@ if [[ ! "${STAGE_DURATION}" =~ ^([1-9][0-9]?s|[1-5]m)$ ]]; then
   echo "INVALID stage_duration='${STAGE_DURATION}': must match 1s-99s or 1m-5m." >&2
   exit 2
 fi
+if [[ ! "${WORKLOAD}" =~ ^(mixed|anonymous)$ ]]; then
+  echo "INVALID workload='${WORKLOAD}': must be 'mixed' or 'anonymous'." >&2
+  exit 2
+fi
 
 if [[ "${VALIDATE_ONLY}" == "true" ]]; then
-  echo "INPUTS VALID: max_users=${MAX_USERS} locust_workers=${LOCUST_WORKERS} seed_count=${SEED_COUNT} stage_duration=${STAGE_DURATION}"
+  echo "INPUTS VALID: max_users=${MAX_USERS} locust_workers=${LOCUST_WORKERS} seed_count=${SEED_COUNT} stage_duration=${STAGE_DURATION} workload=${WORKLOAD}"
   exit 0
 fi
 
@@ -239,12 +249,17 @@ SEED_LINK_COUNT="${SEED_COUNT}" \
 # shellcheck disable=SC1091
 source "${DATA_DIR}/bench_env.sh"
 
-log "Step 7b: PostgreSQL EXPLAIN (ANALYZE, BUFFERS) on seeded 100K schema"
+log "Step 7b: PostgreSQL EXPLAIN (ANALYZE, BUFFERS) on seeded 100K schema + index sizes"
 SAMPLE_CODE="$("${PY}" -c 'import json; print(json.load(open("benchmark_reports/real_infra_phase11/data/codes.json"))["hot_codes"][0])')"
+BENCH_OWNER_ID="$(docker compose exec -T postgres psql -U postgres -d url_shortener -tAc "SELECT owner_id FROM links WHERE short_code = '${SAMPLE_CODE}' LIMIT 1;" | tr -d '[:space:]')"
 docker compose exec -T postgres psql -U postgres -d url_shortener \
+  -c "ANALYZE links;" \
   -c "EXPLAIN (ANALYZE, BUFFERS) SELECT id, short_code, original_url, is_active, expires_at, (password_hash IS NOT NULL) FROM links WHERE short_code = '${SAMPLE_CODE}';" \
   -c "EXPLAIN (ANALYZE, BUFFERS) SELECT id, short_code FROM links WHERE is_active = true ORDER BY created_at DESC LIMIT 20;" \
+  -c "EXPLAIN (ANALYZE, BUFFERS) SELECT id, short_code FROM links WHERE owner_id = ${BENCH_OWNER_ID:-1} ORDER BY created_at DESC, id DESC LIMIT 20;" \
+  -c "EXPLAIN (ANALYZE, BUFFERS) SELECT id, short_code FROM links WHERE owner_id = ${BENCH_OWNER_ID:-1} AND is_active = true ORDER BY created_at DESC, id DESC LIMIT 20;" \
   -c "EXPLAIN (ANALYZE, BUFFERS) SELECT id, event_id, short_code FROM analytics_outbox WHERE status = 'pending' AND next_retry_at <= now() ORDER BY id ASC LIMIT 500 FOR UPDATE SKIP LOCKED;" \
+  -c "SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS size FROM pg_indexes WHERE tablename = 'links' ORDER BY indexname;" \
   | tee "${RAW_DIR}/pg_explain_analyze.txt"
 
 log "Step 7c: Verify production-default rate limiting returns HTTP 429 before applying benchmark override"
@@ -303,15 +318,21 @@ for U in "${STAGES[@]}"; do
     PROFILE="stress"
     CONFIRM_FLAG="true"
   fi
-  log "Running distributed Locust mixed stage: users=${U}, spawn_rate=${SPAWN}/s, duration=${STAGE_DURATION}, workers=${LOCUST_WORKERS}"
+  log "Running distributed Locust ${WORKLOAD} stage: users=${U}, spawn_rate=${SPAWN}/s, duration=${STAGE_DURATION}, workers=${LOCUST_WORKERS}"
   snapshot_infra "pre_u${U}"
   docker compose -f docker-compose.yml -f "${OVERRIDE_FILE}" -f loadtest/locust/docker-compose.locust.yml \
     --profile loadtest rm -sf locust-master locust-worker >/dev/null 2>&1 || true
+  # Capture active in-flight resource snapshot mid-stage (CPU, RAM, PgBouncer pools, Redis ops)
+  (
+    sleep 20
+    snapshot_infra "mid_u${U}"
+  ) &
+  MID_PID=$!
   if ! LOADTEST_ENV=local \
        ALLOWED_LOCAL_HOSTS=nginx,api \
        LOCUST_HOST=http://nginx:80 \
        LOADTEST_PROFILE="${PROFILE}" \
-       LOADTEST_WORKLOAD=mixed \
+       LOADTEST_WORKLOAD="${WORKLOAD}" \
        CONFIRM_STAGING_STRESS="${CONFIRM_FLAG}" \
        LOCUST_WORKERS="${LOCUST_WORKERS}" \
        LOCUST_USERS="${U}" \
@@ -325,10 +346,14 @@ for U in "${STAGES[@]}"; do
        docker compose -f docker-compose.yml -f "${OVERRIDE_FILE}" -f loadtest/locust/docker-compose.locust.yml \
          --profile loadtest up --scale locust-worker="${LOCUST_WORKERS}" --abort-on-container-exit --exit-code-from locust-master \
          locust-master locust-worker; then
+    kill "${MID_PID}" 2>/dev/null || true
+    wait "${MID_PID}" 2>/dev/null || true
     log "STOPPING PROGRESSION: stage users=${U} returned FAIL/non-zero exit code."
     snapshot_infra "fail_u${U}"
     break
   fi
+  kill "${MID_PID}" 2>/dev/null || true
+  wait "${MID_PID}" 2>/dev/null || true
   snapshot_infra "post_u${U}"
   LAST_PASS_USERS="${U}"
 done

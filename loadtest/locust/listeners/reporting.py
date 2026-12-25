@@ -94,6 +94,8 @@ def build_summary_payload(
     user_classes: list[str],
     cleanup_summary: dict[str, int] | None = None,
     overall_override: dict[str, Any] | None = None,
+    overall_percentiles: dict[str, float] | None = None,
+    early_exit: bool = False,
 ) -> dict[str, Any]:
     snap = telemetry.snapshot()
     total_reqs = snap["total_requests"]
@@ -108,16 +110,24 @@ def build_summary_payload(
         ]
         red_p95 = max((r["p95_ms"] for r in redirect_rows), default=None)
         red_p99 = max((r["p99_ms"] for r in redirect_rows), default=None)
-        all_p50 = max((r["p50_ms"] for r in endpoint_rows), default=None)
-        all_p90 = max((r["p90_ms"] for r in endpoint_rows), default=None)
-        all_p95 = max((r["p95_ms"] for r in endpoint_rows), default=None)
-        all_p99 = max((r["p99_ms"] for r in endpoint_rows), default=None)
-        all_max = max((r["max_ms"] for r in endpoint_rows), default=None)
-        all_avg = (
-            sum(r["avg_ms"] * r["requests"] for r in endpoint_rows) / sum(r["requests"] for r in endpoint_rows)
-            if endpoint_rows and sum(r["requests"] for r in endpoint_rows) > 0
-            else None
-        )
+        if overall_percentiles:
+            all_avg = overall_percentiles.get("avg_ms")
+            all_p50 = overall_percentiles.get("p50_ms")
+            all_p90 = overall_percentiles.get("p90_ms")
+            all_p95 = overall_percentiles.get("p95_ms")
+            all_p99 = overall_percentiles.get("p99_ms")
+            all_max = overall_percentiles.get("max_ms")
+        else:
+            all_p50 = max((r["p50_ms"] for r in endpoint_rows), default=None)
+            all_p90 = max((r["p90_ms"] for r in endpoint_rows), default=None)
+            all_p95 = max((r["p95_ms"] for r in endpoint_rows), default=None)
+            all_p99 = max((r["p99_ms"] for r in endpoint_rows), default=None)
+            all_max = max((r["max_ms"] for r in endpoint_rows), default=None)
+            all_avg = (
+                sum(r["avg_ms"] * r["requests"] for r in endpoint_rows) / sum(r["requests"] for r in endpoint_rows)
+                if endpoint_rows and sum(r["requests"] for r in endpoint_rows) > 0
+                else None
+            )
         overall = {
             "total_requests": total_reqs,
             "successful_requests": total_reqs - snap["failed_requests"],
@@ -144,6 +154,10 @@ def build_summary_payload(
         connection_errors=snap["connection_errors"],
         stop_triggered=snap["stop_triggered"],
         thresholds=cfg.thresholds,
+        early_exit=early_exit,
+    )
+    completion_status = (
+        "EMERGENCY_STOP" if snap["stop_triggered"] else ("EARLY_EXIT" if early_exit else "COMPLETED")
     )
 
     last_ops = snap["ops_snapshots"][-1] if snap["ops_snapshots"] else None
@@ -182,6 +196,8 @@ def build_summary_payload(
         "connection_errors": snap["connection_errors"],
         "top_errors": snap["top_errors"],
         "auto_stop": {"triggered": snap["stop_triggered"], "reason": snap["stop_reason"]},
+        "early_exit": early_exit,
+        "completion_status": completion_status,
         "endpoints": endpoint_rows,
         "resource_metrics": resource_metrics,
         "cleanup": cleanup_summary or {"requested": 0, "deleted": 0, "failed_batches": 0},
@@ -210,6 +226,7 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
             f"| Start / Finish (UTC) | `{summary['started_at']}` → `{summary['finished_at']}` "
             f"(`{summary['actual_duration_seconds']}s`) |"
         ),
+        f"| Completion Status | `{summary.get('completion_status', 'COMPLETED')}` |",
         f"| Auto-Stop Triggered | `{summary['auto_stop']['triggered']}` {summary['auto_stop']['reason']} |",
         "",
         "## Overall Summary",

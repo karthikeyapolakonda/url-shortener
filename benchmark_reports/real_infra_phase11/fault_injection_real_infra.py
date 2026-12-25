@@ -40,6 +40,60 @@ def _dc(
     return subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, timeout=timeout, check=check, env=env)
 
 
+def _psql_scalar(sql: str) -> str:
+    return _dc(
+        "exec",
+        "-T",
+        "postgres",
+        "psql",
+        "-U",
+        "postgres",
+        "-d",
+        "url_shortener",
+        "-tAc",
+        sql,
+        check=False,
+    ).stdout.strip()
+
+
+async def _wait_clicks_settled(
+    code: str, *, min_db_clicks: int | None = None, timeout_s: float = 20.0
+) -> dict[str, Any]:
+    """Wait until analytics outbox and Redis Stream pending entries drain for `code`."""
+    deadline = time.monotonic() + timeout_s
+    last_db = -1
+    stable_ticks = 0
+    outbox_pending = "?"
+    while time.monotonic() < deadline:
+        outbox_pending = _psql_scalar(
+            f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}' AND status = 'pending';"
+        )
+        db_raw = _psql_scalar(f"SELECT clicks FROM links WHERE short_code = '{code}';")
+        db_clicks = int(db_raw) if db_raw.isdigit() else 0
+        raw_ev_str = _psql_scalar(f"SELECT count(*) FROM click_events WHERE short_code = '{code}';")
+        raw_ev = int(raw_ev_str) if raw_ev_str.isdigit() else 0
+        if outbox_pending == "0" and (min_db_clicks is None or db_clicks >= min_db_clicks):
+            if db_clicks == last_db:
+                stable_ticks += 1
+                if stable_ticks >= 2:
+                    return {
+                        "db_clicks": db_clicks,
+                        "raw_events": raw_ev,
+                        "outbox_pending": outbox_pending,
+                    }
+            else:
+                stable_ticks = 0
+        last_db = db_clicks
+        await asyncio.sleep(0.5)
+    db_raw = _psql_scalar(f"SELECT clicks FROM links WHERE short_code = '{code}';")
+    raw_ev_str = _psql_scalar(f"SELECT count(*) FROM click_events WHERE short_code = '{code}';")
+    return {
+        "db_clicks": int(db_raw) if db_raw.isdigit() else 0,
+        "raw_events": int(raw_ev_str) if raw_ev_str.isdigit() else 0,
+        "outbox_pending": outbox_pending,
+    }
+
+
 async def _wait_ready(client: httpx.AsyncClient, expected: int, timeout_s: float = 45.0) -> int:
     deadline = time.monotonic() + timeout_s
     last = 0
@@ -98,50 +152,43 @@ async def main() -> None:
         }
 
         # 2. Redis Streams outage -> durable outbox fallback accepts redirects & drains via worker
-        clicks_pre_streams = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
+        pre_s = await _wait_clicks_settled(code, timeout_s=15.0)
+        pre_outbox_total = int(
+            _psql_scalar(f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}';") or "0"
+        )
         _dc("stop", "redis-streams")
         try:
             st_s_down = await _wait_ready(c, 503, 25.0)
             reds_s = [(await c.get(f"/{code}")).status_code for _ in range(20)]
-            await asyncio.sleep(7.0)
-            outbox_pending_during = _dc(
-                "exec",
-                "-T",
-                "postgres",
-                "psql",
-                "-U",
-                "postgres",
-                "-d",
-                "url_shortener",
-                "-tAc",
-                f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}' AND status = 'pending';",
-                check=False,
-            ).stdout.strip()
+            await asyncio.sleep(2.0)
+            outbox_pending_during = _psql_scalar(
+                f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}' AND status = 'pending';"
+            )
+            outbox_processed_during = _psql_scalar(
+                f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}' AND status = 'processed';"
+            )
+            outbox_total_during = int(
+                _psql_scalar(f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}';") or "0"
+            )
         finally:
             _dc("start", "redis-streams")
         st_s_up = await _wait_ready(c, 200, 45.0)
-        await asyncio.sleep(7.0)
-        clicks_post_streams = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
-        outbox_pending_after = _dc(
-            "exec",
-            "-T",
-            "postgres",
-            "psql",
-            "-U",
-            "postgres",
-            "-d",
-            "url_shortener",
-            "-tAc",
-            f"SELECT count(*) FROM analytics_outbox WHERE short_code = '{code}' AND status = 'pending';",
-            check=False,
-        ).stdout.strip()
-        delta_streams = clicks_post_streams - clicks_pre_streams
+        post_s = await _wait_clicks_settled(code, min_db_clicks=pre_s["db_clicks"] + 20, timeout_s=20.0)
+        api_clicks_post_streams = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
+        outbox_rows_written = outbox_total_during - pre_outbox_total
+        db_delta_streams = post_s["db_clicks"] - pre_s["db_clicks"]
+        raw_delta_streams = post_s["raw_events"] - pre_s["raw_events"]
         results["tests"]["redis_streams_outage_and_outbox_recovery"] = {
             "ready_when_down": st_s_down,
             "redirect_statuses_during_outage": reds_s,
             "outbox_pending_during_outage": outbox_pending_during,
-            "outbox_pending_after_recovery": outbox_pending_after,
-            "clicks_delta": delta_streams,
+            "outbox_processed_during_outage": outbox_processed_during,
+            "outbox_rows_written_for_outage": outbox_rows_written,
+            "outbox_pending_after_recovery": post_s["outbox_pending"],
+            "db_clicks_delta": db_delta_streams,
+            "raw_events_delta": raw_delta_streams,
+            "api_clicks_after_recovery": api_clicks_post_streams,
+            "db_clicks_after_recovery": post_s["db_clicks"],
             "ready_after_restore": st_s_up,
             "status": (
                 "PASS"
@@ -149,31 +196,43 @@ async def main() -> None:
                     st_s_down == 503
                     and all(x == 307 for x in reds_s)
                     and st_s_up == 200
-                    and delta_streams >= 20
-                    and outbox_pending_after == "0"
+                    and outbox_rows_written >= 20
+                    and db_delta_streams >= 20
+                    and raw_delta_streams >= 20
+                    and post_s["outbox_pending"] == "0"
+                    and api_clicks_post_streams == post_s["db_clicks"]
                 )
                 else "FAIL"
             ),
         }
 
         # 3. Analytics worker hard kill -> worker-2 stays running & drains clicks
-        before_stats = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
+        pre_k = await _wait_clicks_settled(code, timeout_s=15.0)
         _dc("kill", "analytics-worker-1")
         try:
             burst = [(await c.get(f"/{code}")).status_code for _ in range(100)]
-            await asyncio.sleep(8.0)
-            after_w2 = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
+            post_k = await _wait_clicks_settled(code, min_db_clicks=pre_k["db_clicks"] + 100, timeout_s=20.0)
+            after_w2_api = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
         finally:
             _dc("start", "analytics-worker-1")
+        db_delta_k = post_k["db_clicks"] - pre_k["db_clicks"]
         results["tests"]["analytics_worker_hard_kill"] = {
             "burst_307s": sum(1 for x in burst if x == 307),
-            "clicks_before": before_stats,
-            "clicks_after_worker2_drain": after_w2,
-            "delta": after_w2 - before_stats,
-            "status": "PASS" if (all(x == 307 for x in burst) and (after_w2 - before_stats) >= 100) else "FAIL",
+            "db_clicks_before": pre_k["db_clicks"],
+            "db_clicks_after_worker2_drain": post_k["db_clicks"],
+            "api_clicks_after_worker2_drain": after_w2_api,
+            "db_delta": db_delta_k,
+            "raw_delta": post_k["raw_events"] - pre_k["raw_events"],
+            "status": (
+                "PASS"
+                if (all(x == 307 for x in burst) and db_delta_k == 100 and after_w2_api == post_k["db_clicks"])
+                else "FAIL"
+            ),
         }
 
         # 4. Duplicate event_id idempotency via Redis Stream XADD replay
+        pre_d = await _wait_clicks_settled(code, timeout_s=15.0)
+        api_clicks_pre_dup = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
         dup_event_id = f"p12-dup-{uuid4().hex}"
         now_iso = datetime.now(UTC).isoformat()
         payload = json.dumps(
@@ -193,7 +252,6 @@ async def main() -> None:
             },
             separators=(",", ":"),
         )
-        clicks_pre_dup = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
         for _ in range(3):
             _dc(
                 "exec",
@@ -210,27 +268,25 @@ async def main() -> None:
                 "payload",
                 payload,
             )
-        await asyncio.sleep(5.0)
-        clicks_post_dup = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
-        dup_raw_cnt = _dc(
-            "exec",
-            "-T",
-            "postgres",
-            "psql",
-            "-U",
-            "postgres",
-            "-d",
-            "url_shortener",
-            "-tAc",
-            f"SELECT count(*) FROM click_events WHERE event_id = '{dup_event_id}';",
-            check=False,
-        ).stdout.strip()
-        dup_delta = clicks_post_dup - clicks_pre_dup
+        post_d = await _wait_clicks_settled(code, min_db_clicks=pre_d["db_clicks"] + 1, timeout_s=15.0)
+        api_clicks_post_dup = (await c.get(f"/api/links/{code}", headers=hdrs)).json()["clicks"]
+        dup_raw_cnt = _psql_scalar(f"SELECT count(*) FROM click_events WHERE event_id = '{dup_event_id}';")
+        db_dup_delta = post_d["db_clicks"] - pre_d["db_clicks"]
+        api_dup_delta = api_clicks_post_dup - api_clicks_pre_dup
         results["tests"]["analytics_duplicate_event_idempotency"] = {
             "replayed_copies": 3,
             "click_events_rows_inserted": dup_raw_cnt,
-            "clicks_delta": dup_delta,
-            "status": "PASS" if (dup_raw_cnt == "1" and dup_delta == 1) else "FAIL",
+            "db_clicks_pre": pre_d["db_clicks"],
+            "db_clicks_post": post_d["db_clicks"],
+            "db_clicks_delta": db_dup_delta,
+            "api_clicks_pre": api_clicks_pre_dup,
+            "api_clicks_post": api_clicks_post_dup,
+            "api_clicks_delta": api_dup_delta,
+            "status": (
+                "PASS"
+                if (dup_raw_cnt == "1" and db_dup_delta == 1 and api_dup_delta == 1)
+                else "FAIL"
+            ),
         }
 
         # 5. PostgreSQL outage & recovery
