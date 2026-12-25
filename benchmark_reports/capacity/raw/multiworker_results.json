@@ -1,0 +1,580 @@
+{
+  "phase": "multiworker",
+  "metadata": {
+    "captured_at_utc": "2026-12-25T03:51:48.441495+00:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "ARM64",
+    "cpu_physical_cores": 8,
+    "cpu_logical_cores": 8,
+    "ram_total_gb": 15.61,
+    "ram_free_start_gb": 3.43,
+    "python_version": "3.12.10",
+    "fastapi_version": "0.168.3",
+    "uvicorn_version": "0.58.0",
+    "sqlalchemy_version": "2.1.10",
+    "redis_py_version": "8.2.1",
+    "locust_version": "2.48.0",
+    "gevent_version": "26.9.0",
+    "psutil_version": "7.2.2",
+    "windows_dynamic_tcp_ports": "Protocol tcp Dynamic Port Range | --------------------------------- | Start Port      : 49152 | Number of Ports : 16384",
+    "database_engine": "SQLite 3 (WAL mode, temp disk file)",
+    "redis_implementation": "memory:// in-process emulation (NOT Redis 7)",
+    "shared_load_generator_host": true,
+    "real_postgres_available": false,
+    "real_redis_available": false,
+    "note": "All measurements in this suite run on a single host with SQLite WAL + memory:// Redis. Do NOT report these as PostgreSQL 16, Redis 7, PgBouncer, or distributed-cluster benchmarks."
+  },
+  "caveat": "With REDIS_URL=memory://, L1/L2 cache and rate-limit state are PER-PROCESS (NOT shared). This measures HTTP CPU scaling only \u2014 NOT distributed Redis/PostgreSQL consistency.",
+  "configs": [
+    {
+      "workers": 1,
+      "mode": "uvicorn_workers",
+      "stages": [
+        {
+          "concurrency": 500,
+          "trial_count": 2,
+          "median_rps": 5828.0,
+          "min_rps": 5396.2,
+          "max_rps": 6259.9,
+          "median_avg_ms": 82.77,
+          "median_p50_ms": 77.38,
+          "median_p90_ms": 102.9,
+          "median_p95_ms": 138.16,
+          "median_p99_ms": 148.5,
+          "max_latency_ms": 2049.09,
+          "median_server_cpu_pct": 98.8,
+          "median_server_rss_mb": 158.2,
+          "median_loadgen_cpu_pct": 55.6,
+          "median_loadgen_rss_mb": 146.3,
+          "total_completed": 40000,
+          "total_tcp_errors": 0,
+          "total_http_5xx": 0,
+          "total_bad_locations": 0,
+          "max_error_rate_pct": 0.0,
+          "trials": [
+            {
+              "concurrency": 500,
+              "live_conns": 500,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 3.195,
+              "rps": 6259.9,
+              "avg_ms": 78.42,
+              "p50_ms": 73.63,
+              "p90_ms": 104.38,
+              "p95_ms": 116.86,
+              "p99_ms": 132.97,
+              "max_ms": 136.97,
+              "server_pids": [
+                11796
+              ],
+              "server_cpu_pct": 98.5,
+              "server_rss_mb": 148.0,
+              "loadgen_cpu_pct": 60.5,
+              "loadgen_rss_mb": 146.2,
+              "free_ram_after_gb": 3.11,
+              "trial": 1
+            },
+            {
+              "concurrency": 500,
+              "live_conns": 500,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 3.706,
+              "rps": 5396.2,
+              "avg_ms": 87.11,
+              "p50_ms": 81.14,
+              "p90_ms": 101.42,
+              "p95_ms": 159.47,
+              "p99_ms": 164.02,
+              "max_ms": 2049.09,
+              "server_pids": [
+                11796
+              ],
+              "server_cpu_pct": 99.2,
+              "server_rss_mb": 168.5,
+              "loadgen_cpu_pct": 50.8,
+              "loadgen_rss_mb": 146.5,
+              "free_ram_after_gb": 3.18,
+              "trial": 2
+            }
+          ]
+        },
+        {
+          "concurrency": 1000,
+          "trial_count": 2,
+          "median_rps": 5492.0,
+          "min_rps": 5222.5,
+          "max_rps": 5761.5,
+          "median_avg_ms": 178.2,
+          "median_p50_ms": 170.19,
+          "median_p90_ms": 235.93,
+          "median_p95_ms": 264.19,
+          "median_p99_ms": 295.59,
+          "max_latency_ms": 315.1,
+          "median_server_cpu_pct": 95.2,
+          "median_server_rss_mb": 222.5,
+          "median_loadgen_cpu_pct": 49.0,
+          "median_loadgen_rss_mb": 182.6,
+          "total_completed": 40000,
+          "total_tcp_errors": 0,
+          "total_http_5xx": 0,
+          "total_bad_locations": 0,
+          "max_error_rate_pct": 0.0,
+          "trials": [
+            {
+              "concurrency": 1000,
+              "live_conns": 1000,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 3.471,
+              "rps": 5761.5,
+              "avg_ms": 169.11,
+              "p50_ms": 164.24,
+              "p90_ms": 231.39,
+              "p95_ms": 241.36,
+              "p99_ms": 281.29,
+              "max_ms": 283.94,
+              "server_pids": [
+                11796
+              ],
+              "server_cpu_pct": 96.4,
+              "server_rss_mb": 218.8,
+              "loadgen_cpu_pct": 51.1,
+              "loadgen_rss_mb": 182.1,
+              "free_ram_after_gb": 3.01,
+              "trial": 1
+            },
+            {
+              "concurrency": 1000,
+              "live_conns": 1000,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 3.83,
+              "rps": 5222.5,
+              "avg_ms": 187.29,
+              "p50_ms": 176.15,
+              "p90_ms": 240.46,
+              "p95_ms": 287.03,
+              "p99_ms": 309.89,
+              "max_ms": 315.1,
+              "server_pids": [
+                11796
+              ],
+              "server_cpu_pct": 93.9,
+              "server_rss_mb": 226.2,
+              "loadgen_cpu_pct": 46.9,
+              "loadgen_rss_mb": 183.0,
+              "free_ram_after_gb": 3.13,
+              "trial": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "workers": 2,
+      "mode": "independent_processes_round_robin",
+      "stages": [
+        {
+          "concurrency": 500,
+          "trial_count": 2,
+          "median_rps": 8014.0,
+          "min_rps": 6981.2,
+          "max_rps": 9046.9,
+          "median_avg_ms": 61.72,
+          "median_p50_ms": 52.65,
+          "median_p90_ms": 103.83,
+          "median_p95_ms": 120.47,
+          "median_p99_ms": 200.42,
+          "max_latency_ms": 318.44,
+          "median_server_cpu_pct": 175.6,
+          "median_server_rss_mb": 343.1,
+          "median_loadgen_cpu_pct": 77.8,
+          "median_loadgen_rss_mb": 149.6,
+          "total_completed": 40000,
+          "total_tcp_errors": 0,
+          "total_http_5xx": 0,
+          "total_bad_locations": 0,
+          "max_error_rate_pct": 0.0,
+          "trials": [
+            {
+              "concurrency": 500,
+              "live_conns": 500,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.211,
+              "rps": 9046.9,
+              "avg_ms": 54.09,
+              "p50_ms": 49.06,
+              "p90_ms": 83.28,
+              "p95_ms": 102.66,
+              "p99_ms": 130.71,
+              "max_ms": 138.3,
+              "server_pids": [
+                23700,
+                9016
+              ],
+              "server_cpu_pct": 200.0,
+              "server_rss_mb": 329.1,
+              "loadgen_cpu_pct": 89.4,
+              "loadgen_rss_mb": 149.7,
+              "free_ram_after_gb": 2.95,
+              "trial": 1
+            },
+            {
+              "concurrency": 500,
+              "live_conns": 500,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.865,
+              "rps": 6981.2,
+              "avg_ms": 69.35,
+              "p50_ms": 56.24,
+              "p90_ms": 124.37,
+              "p95_ms": 138.29,
+              "p99_ms": 270.13,
+              "max_ms": 318.44,
+              "server_pids": [
+                23700,
+                9016
+              ],
+              "server_cpu_pct": 151.1,
+              "server_rss_mb": 357.1,
+              "loadgen_cpu_pct": 66.3,
+              "loadgen_rss_mb": 149.4,
+              "free_ram_after_gb": 2.82,
+              "trial": 2
+            }
+          ]
+        },
+        {
+          "concurrency": 1000,
+          "trial_count": 2,
+          "median_rps": 8707.3,
+          "min_rps": 8661.3,
+          "max_rps": 8753.4,
+          "median_avg_ms": 108.34,
+          "median_p50_ms": 106.23,
+          "median_p90_ms": 148.34,
+          "median_p95_ms": 173.5,
+          "median_p99_ms": 217.6,
+          "max_latency_ms": 234.0,
+          "median_server_cpu_pct": 202.1,
+          "median_server_rss_mb": 407.4,
+          "median_loadgen_cpu_pct": 87.5,
+          "median_loadgen_rss_mb": 183.1,
+          "total_completed": 40000,
+          "total_tcp_errors": 0,
+          "total_http_5xx": 0,
+          "total_bad_locations": 0,
+          "max_error_rate_pct": 0.0,
+          "trials": [
+            {
+              "concurrency": 1000,
+              "live_conns": 1000,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.309,
+              "rps": 8661.3,
+              "avg_ms": 108.87,
+              "p50_ms": 107.22,
+              "p90_ms": 150.87,
+              "p95_ms": 183.54,
+              "p99_ms": 222.72,
+              "max_ms": 234.0,
+              "server_pids": [
+                23700,
+                9016
+              ],
+              "server_cpu_pct": 200.0,
+              "server_rss_mb": 404.2,
+              "loadgen_cpu_pct": 86.5,
+              "loadgen_rss_mb": 182.9,
+              "free_ram_after_gb": 2.8,
+              "trial": 1
+            },
+            {
+              "concurrency": 1000,
+              "live_conns": 1000,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.285,
+              "rps": 8753.4,
+              "avg_ms": 107.81,
+              "p50_ms": 105.24,
+              "p90_ms": 145.8,
+              "p95_ms": 163.45,
+              "p99_ms": 212.48,
+              "max_ms": 222.92,
+              "server_pids": [
+                23700,
+                9016
+              ],
+              "server_cpu_pct": 204.1,
+              "server_rss_mb": 410.5,
+              "loadgen_cpu_pct": 88.4,
+              "loadgen_rss_mb": 183.3,
+              "free_ram_after_gb": 2.78,
+              "trial": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "workers": 4,
+      "mode": "independent_processes_round_robin",
+      "stages": [
+        {
+          "concurrency": 500,
+          "trial_count": 2,
+          "median_rps": 8271.4,
+          "min_rps": 8164.2,
+          "max_rps": 8378.5,
+          "median_avg_ms": 58.8,
+          "median_p50_ms": 57.27,
+          "median_p90_ms": 75.54,
+          "median_p95_ms": 87.96,
+          "median_p99_ms": 126.38,
+          "max_latency_ms": 240.03,
+          "median_server_cpu_pct": 224.7,
+          "median_server_rss_mb": 684.8,
+          "median_loadgen_cpu_pct": 85.0,
+          "median_loadgen_rss_mb": 149.9,
+          "total_completed": 40000,
+          "total_tcp_errors": 0,
+          "total_http_5xx": 0,
+          "total_bad_locations": 0,
+          "max_error_rate_pct": 0.0,
+          "trials": [
+            {
+              "concurrency": 500,
+              "live_conns": 500,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.387,
+              "rps": 8378.5,
+              "avg_ms": 58.09,
+              "p50_ms": 58.58,
+              "p90_ms": 75.54,
+              "p95_ms": 82.36,
+              "p99_ms": 96.05,
+              "max_ms": 113.01,
+              "server_pids": [
+                24816,
+                22348,
+                20156,
+                15148
+              ],
+              "server_cpu_pct": 224.4,
+              "server_rss_mb": 671.0,
+              "loadgen_cpu_pct": 86.5,
+              "loadgen_rss_mb": 150.0,
+              "free_ram_after_gb": 2.84,
+              "trial": 1
+            },
+            {
+              "concurrency": 500,
+              "live_conns": 500,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.45,
+              "rps": 8164.2,
+              "avg_ms": 59.51,
+              "p50_ms": 55.95,
+              "p90_ms": 75.54,
+              "p95_ms": 93.56,
+              "p99_ms": 156.72,
+              "max_ms": 240.03,
+              "server_pids": [
+                24816,
+                22348,
+                20156,
+                15148
+              ],
+              "server_cpu_pct": 224.9,
+              "server_rss_mb": 698.5,
+              "loadgen_cpu_pct": 83.4,
+              "loadgen_rss_mb": 149.8,
+              "free_ram_after_gb": 2.81,
+              "trial": 2
+            }
+          ]
+        },
+        {
+          "concurrency": 1000,
+          "trial_count": 2,
+          "median_rps": 7720.0,
+          "min_rps": 7381.7,
+          "max_rps": 8058.4,
+          "median_avg_ms": 122.64,
+          "median_p50_ms": 115.38,
+          "median_p90_ms": 166.2,
+          "median_p95_ms": 182.74,
+          "median_p99_ms": 236.89,
+          "max_latency_ms": 292.72,
+          "median_server_cpu_pct": 233.1,
+          "median_server_rss_mb": 807.9,
+          "median_loadgen_cpu_pct": 81.6,
+          "median_loadgen_rss_mb": 183.7,
+          "total_completed": 40000,
+          "total_tcp_errors": 0,
+          "total_http_5xx": 0,
+          "total_bad_locations": 0,
+          "max_error_rate_pct": 0.0,
+          "trials": [
+            {
+              "concurrency": 1000,
+              "live_conns": 1000,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.482,
+              "rps": 8058.4,
+              "avg_ms": 118.12,
+              "p50_ms": 113.66,
+              "p90_ms": 158.4,
+              "p95_ms": 171.57,
+              "p99_ms": 206.91,
+              "max_ms": 216.12,
+              "server_pids": [
+                24816,
+                22348,
+                20156,
+                15148
+              ],
+              "server_cpu_pct": 238.9,
+              "server_rss_mb": 786.0,
+              "loadgen_cpu_pct": 80.5,
+              "loadgen_rss_mb": 183.3,
+              "free_ram_after_gb": 2.7,
+              "trial": 1
+            },
+            {
+              "concurrency": 1000,
+              "live_conns": 1000,
+              "requested": 20000,
+              "completed": 20000,
+              "ok_307": 20000,
+              "statuses": {
+                "307": 20000
+              },
+              "http_5xx": 0,
+              "bad_locations": 0,
+              "tcp_errors": 0,
+              "error_rate_pct": 0.0,
+              "elapsed_s": 2.709,
+              "rps": 7381.7,
+              "avg_ms": 127.15,
+              "p50_ms": 117.09,
+              "p90_ms": 174.0,
+              "p95_ms": 193.9,
+              "p99_ms": 266.88,
+              "max_ms": 292.72,
+              "server_pids": [
+                24816,
+                22348,
+                20156,
+                15148
+              ],
+              "server_cpu_pct": 227.2,
+              "server_rss_mb": 829.8,
+              "loadgen_cpu_pct": 82.7,
+              "loadgen_rss_mb": 184.0,
+              "free_ram_after_gb": 2.73,
+              "trial": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

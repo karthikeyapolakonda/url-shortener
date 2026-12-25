@@ -1,0 +1,249 @@
+{
+  "captured_at_utc": "2026-12-25T05:20:32.817385+00:00",
+  "counts": {
+    "PASS": 8,
+    "BLOCKED": 13,
+    "NOT RUN": 12,
+    "WARNING": 1
+  },
+  "items": [
+    {
+      "domain": "Environment",
+      "check": "Windows 11 Home ARM64 & port audit",
+      "environment": "Host",
+      "status": "PASS",
+      "evidence": "phase12_host_diagnostic.json (8 ports FREE, 4.12 GB free RAM)"
+    },
+    {
+      "domain": "Environment",
+      "check": "ARM64 multi-arch image audit (10 images)",
+      "environment": "Offline",
+      "status": "PASS",
+      "evidence": "PHASE_11_INFRA_VALIDATION_PACKAGE.md"
+    },
+    {
+      "domain": "Environment",
+      "check": "WSL2 / Ubuntu 24.04 / Docker Desktop runtime",
+      "environment": "Host",
+      "status": "BLOCKED",
+      "evidence": "Not installed; IsAdmin=False; reboot required"
+    },
+    {
+      "domain": "Correctness",
+      "check": "Backend unit/integration/security tests",
+      "environment": "SQLite+memory",
+      "status": "PASS",
+      "evidence": "pytest backend (86 passed, 87.46% coverage)"
+    },
+    {
+      "domain": "Correctness",
+      "check": "Stranded outbox fallback fix in streams mode",
+      "environment": "SQLite+patch",
+      "status": "PASS",
+      "evidence": "analytics_worker.py + analytics_service.py + regression test"
+    },
+    {
+      "domain": "Correctness",
+      "check": "Locust fail-closed guard & worker fixes",
+      "environment": "Offline",
+      "status": "PASS",
+      "evidence": "loadtest/locust/tests/test_framework.py (8/8 PASS)"
+    },
+    {
+      "domain": "Observability",
+      "check": "Prometheus alerts & 5 Grafana dashboard JSONs",
+      "environment": "Offline",
+      "status": "PASS",
+      "evidence": "All metrics match metrics.py & exporter specs"
+    },
+    {
+      "domain": "Real Infra",
+      "check": "PostgreSQL 16 + Alembic up/down/up",
+      "environment": "PG16",
+      "status": "BLOCKED",
+      "evidence": "No Docker/WSL/postgres"
+    },
+    {
+      "domain": "Real Infra",
+      "check": "100,000 URL PG16 seed & EXPLAIN (ANALYZE, BUFFERS)",
+      "environment": "PG16",
+      "status": "BLOCKED",
+      "evidence": "seed_real_infra.py + Step 7b ready"
+    },
+    {
+      "domain": "Real Infra",
+      "check": "Dual Redis 7 (allkeys-lru vs noeviction+AOF)",
+      "environment": "Redis 7",
+      "status": "BLOCKED",
+      "evidence": "No Docker/WSL/redis-server"
+    },
+    {
+      "domain": "Real Infra",
+      "check": "PgBouncer 1.22.1 transaction pooling & SHOW POOLS",
+      "environment": "PgBouncer",
+      "status": "BLOCKED",
+      "evidence": "No Docker/WSL/pgbouncer"
+    },
+    {
+      "domain": "Real Infra",
+      "check": "Nginx 1.27 reverse proxy & prod 429 rate-limit check",
+      "environment": "Nginx+Redis7",
+      "status": "BLOCKED",
+      "evidence": "No Docker/WSL/nginx"
+    },
+    {
+      "domain": "Real Infra",
+      "check": "STRICT_INFRA_MODE=true live container check",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "Unit test PASS; live container BLOCKED"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 100 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked by Docker/WSL"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 250 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked by Docker/WSL"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 500 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked by Docker/WSL"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 1,000 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked by Docker/WSL"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 2,500 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked; separate load-gen recommended"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 5,000 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked; separate load-gen recommended"
+    },
+    {
+      "domain": "Distributed Locust",
+      "check": "Mixed 10,000 VUs (real PG16+Redis 7)",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Blocked; multi-host required"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Local outbox hard-kill recovery (500/500)",
+      "environment": "SQLite",
+      "status": "PASS",
+      "evidence": "reliability_results.json"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Local dead-socket Redis fail-open (5/5 307, 503)",
+      "environment": "SQLite+mock",
+      "status": "PASS",
+      "evidence": "reliability_results.json"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real Redis cache stop/restart",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "fault_injection_real_infra.py ready"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real Redis Streams stop + outbox drain",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "fault_injection_real_infra.py ready (+ worker bug fixed)"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real analytics-worker-1 kill + worker-2 drain",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "fault_injection_real_infra.py ready"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real duplicate event_id Stream XADD replay",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "fault_injection_real_infra.py ready"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real PostgreSQL stop + PgBouncer restart",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "fault_injection_real_infra.py ready"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real graceful API SIGTERM + restart",
+      "environment": "Docker",
+      "status": "BLOCKED",
+      "evidence": "fault_injection_real_infra.py ready"
+    },
+    {
+      "domain": "Reliability",
+      "check": "Real DB connection exhaustion test",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Requires live PG16 + PgBouncer"
+    },
+    {
+      "domain": "Stability",
+      "check": "Local 5-min sustained run (446,061 reqs, 0 err)",
+      "environment": "SQLite+memory",
+      "status": "WARNING",
+      "evidence": "RSS rose 160.4->318.1 MB (SQLite mmap=256 MB)"
+    },
+    {
+      "domain": "Stability",
+      "check": "Real PG16+Redis 7 5-minute sustained run",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "run_real_infra_validation.sh ready (15s sampling)"
+    },
+    {
+      "domain": "Stability",
+      "check": "Real PG16+Redis 7 15-minute sustained run",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "run_real_infra_validation.sh ready"
+    },
+    {
+      "domain": "Stability",
+      "check": "Real PG16+Redis 7 30-minute sustained run",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "run_real_infra_validation.sh ready"
+    },
+    {
+      "domain": "Stability",
+      "check": "Real PG16+Redis 7 60-minute sustained run",
+      "environment": "Docker",
+      "status": "NOT RUN",
+      "evidence": "Only run on dedicated Linux VM"
+    }
+  ]
+}

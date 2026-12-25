@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="440" viewBox="0 0 860 440">
+<rect width="860" height="440" rx="12" fill="#0f172a"/>
+<text x="80" y="30" fill="#f8fafc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="18" font-weight="700">5. Process Memory (RSS MB) vs Duration — 5-Minute Stability Test</text>
+<text x="80" y="50" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12">1 Uvicorn worker | c=50 | ANALYTICS_BACKEND=memory | 446,061 redirects | 0 errors</text>
+<rect x="80" y="72" width="740" height="294" rx="6" fill="#1e293b" opacity="0.55"/>
+<line x1="80" y1="366.0" x2="820" y2="366.0" stroke="#334155" stroke-dasharray="3,4"/>
+<text x="70" y="370.0" text-anchor="end" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">0</text>
+<line x1="80" y1="307.2" x2="820" y2="307.2" stroke="#334155" stroke-dasharray="3,4"/>
+<text x="70" y="311.2" text-anchor="end" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">73</text>
+<line x1="80" y1="248.4" x2="820" y2="248.4" stroke="#334155" stroke-dasharray="3,4"/>
+<text x="70" y="252.4" text-anchor="end" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">146</text>
+<line x1="80" y1="189.6" x2="820" y2="189.6" stroke="#334155" stroke-dasharray="3,4"/>
+<text x="70" y="193.6" text-anchor="end" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">219</text>
+<line x1="80" y1="130.8" x2="820" y2="130.8" stroke="#334155" stroke-dasharray="3,4"/>
+<text x="70" y="134.8" text-anchor="end" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">293</text>
+<line x1="80" y1="72.0" x2="820" y2="72.0" stroke="#334155" stroke-dasharray="3,4"/>
+<text x="70" y="76.0" text-anchor="end" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">366</text>
+<line x1="80.0" y1="72" x2="80.0" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="80.0" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">15s</text>
+<line x1="118.9" y1="72" x2="118.9" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="157.9" y1="72" x2="157.9" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="157.9" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">45s</text>
+<line x1="196.8" y1="72" x2="196.8" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="235.8" y1="72" x2="235.8" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="235.8" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">75s</text>
+<line x1="274.7" y1="72" x2="274.7" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="313.7" y1="72" x2="313.7" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="313.7" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">105s</text>
+<line x1="352.6" y1="72" x2="352.6" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="391.6" y1="72" x2="391.6" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="391.6" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">135s</text>
+<line x1="430.5" y1="72" x2="430.5" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="469.5" y1="72" x2="469.5" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="469.5" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">165s</text>
+<line x1="508.4" y1="72" x2="508.4" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="547.4" y1="72" x2="547.4" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="547.4" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">195s</text>
+<line x1="586.3" y1="72" x2="586.3" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="625.3" y1="72" x2="625.3" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="625.3" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">225s</text>
+<line x1="664.2" y1="72" x2="664.2" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="703.2" y1="72" x2="703.2" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="703.2" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">255s</text>
+<line x1="742.1" y1="72" x2="742.1" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<line x1="781.1" y1="72" x2="781.1" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="781.1" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">285s</text>
+<line x1="820.0" y1="72" x2="820.0" y2="366" stroke="#334155" stroke-opacity="0.35"/>
+<text x="820.0" y="384" text-anchor="middle" fill="#94a3b8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">300s</text>
+<path d="M80.0,237.1 L118.9,218.2 L157.9,200.0 L196.8,189.3 L235.8,183.9 L274.7,161.0 L313.7,160.7 L352.6,163.4 L391.6,154.8 L430.5,149.2 L469.5,138.5 L508.4,143.6 L547.4,140.9 L586.3,124.3 L625.3,143.1 L664.2,135.8 L703.2,115.3 L742.1,122.3 L781.1,130.5 L820.0,110.3" fill="none" stroke="#38bdf8" stroke-width="2.6"/>
+<circle cx="80.0" cy="237.1" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="118.9" cy="218.2" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="157.9" cy="200.0" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="196.8" cy="189.3" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="235.8" cy="183.9" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="274.7" cy="161.0" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="313.7" cy="160.7" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="352.6" cy="163.4" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="391.6" cy="154.8" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="430.5" cy="149.2" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="469.5" cy="138.5" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="508.4" cy="143.6" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="547.4" cy="140.9" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="586.3" cy="124.3" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="625.3" cy="143.1" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="664.2" cy="135.8" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="703.2" cy="115.3" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="742.1" cy="122.3" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="781.1" cy="130.5" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="820.0" cy="110.3" r="4.2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+<path d="M80.0,311.8 L118.9,313.0 L157.9,312.8 L196.8,313.0 L235.8,313.0 L274.7,312.8 L313.7,313.0 L352.6,313.0 L391.6,312.9 L430.5,312.9 L469.5,313.0 L508.4,312.9 L547.4,312.8 L586.3,313.0 L625.3,313.0 L664.2,312.8 L703.2,312.8 L742.1,313.0 L781.1,312.8 L820.0,312.9" fill="none" stroke="#c084fc" stroke-width="2.6" stroke-dasharray="5,3"/>
+<circle cx="80.0" cy="311.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="118.9" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="157.9" cy="312.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="196.8" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="235.8" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="274.7" cy="312.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="313.7" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="352.6" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="391.6" cy="312.9" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="430.5" cy="312.9" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="469.5" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="508.4" cy="312.9" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="547.4" cy="312.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="586.3" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="625.3" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="664.2" cy="312.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="703.2" cy="312.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="742.1" cy="313.0" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="781.1" cy="312.8" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<circle cx="820.0" cy="312.9" r="4.2" fill="#c084fc" stroke="#0f172a" stroke-width="1.2"/>
+<text x="450.0" y="424" text-anchor="middle" fill="#f8fafc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" font-weight="600">Elapsed Duration (seconds)</text>
+<text transform="translate(22,219.0) rotate(-90)" text-anchor="middle" fill="#f8fafc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12" font-weight="600">RSS Memory (MB)</text>
+<line x1="80" y1="398" x2="98" y2="398" stroke="#38bdf8" stroke-width="3"/>
+<text x="104" y="402" fill="#f8fafc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">Server Worker RSS (MB)</text>
+<line x1="269.6" y1="398" x2="287.6" y2="398" stroke="#c084fc" stroke-width="3"/>
+<text x="293.6" y="402" fill="#f8fafc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11">Load Generator RSS (MB)</text>
+</svg>

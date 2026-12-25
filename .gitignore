@@ -36,6 +36,12 @@ npm-debug.log*
 *.pem
 *.key
 
+# Phase 11/14B ephemeral credentials & temporary runtime overrides
+benchmark_reports/real_infra_phase11/data/bench_env.sh
+benchmark_reports/real_infra_phase11/benchmark_env.override.yml
+benchmark_reports/real_infra_phase11/data/*.env
+benchmark_reports/real_infra_phase11/data/*.secret
+
 # Vercel / Local tooling
 .vercel/
 .tools/

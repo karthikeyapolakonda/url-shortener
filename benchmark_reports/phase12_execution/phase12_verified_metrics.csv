@@ -1,0 +1,46 @@
+engine,workload,generator,workers,concurrency,rps,p95_ms,p99_ms,error_rate_pct,sustainable_target_met,notes
+SQLite3-WAL+memory://,redirect_hot_l1,asyncio_tcp,1,100,9467.6,14.24,45.8,0.0,YES,"3-trial median, 0 DB SELECTs"
+SQLite3-WAL+memory://,redirect_hot_l1,asyncio_tcp,1,250,6577.8,57.3,132.89,0.0,YES,"3-trial median, 0 DB SELECTs"
+SQLite3-WAL+memory://,redirect_hot_l1,asyncio_tcp,1,500,5104.6,190.01,228.94,0.0,YES,"3-trial median, 0 DB SELECTs"
+SQLite3-WAL+memory://,redirect_hot_l1,asyncio_tcp,1,1000,4707.8,399.58,407.65,0.0,YES,"3-trial median, 0 DB SELECTs"
+SQLite3-WAL+memory://,redirect_hot_l1,asyncio_tcp,1,2000,4573.3,623.01,643.79,0.0,NO,"3-trial median, 0 DB SELECTs"
+SQLite3-WAL+memory://,redirect_hot_l1,asyncio_tcp,1,5000,4488.3,428.18,435.03,38.61,NO,"live_conns=1139/5000, accept-queue saturation"
+SQLite3-WAL+memory://,redirect_cold_distinct,asyncio_tcp,1,100,1676.8,201.33,242.86,0.0,YES,db_selects=104
+SQLite3-WAL+memory://,redirect_cold_distinct,asyncio_tcp,1,250,1023.9,397.39,432.96,0.0,YES,db_selects=251
+SQLite3-WAL+memory://,redirect_cold_distinct,asyncio_tcp,1,500,849.2,513.09,557.74,0.0,NO,db_selects=500
+SQLite3-WAL+memory://,singleflight_stampede_1key,asyncio_tcp_barrier,1,100,2982.6,26.16,26.23,0.0,YES,"selects=1, coalesced=99"
+SQLite3-WAL+memory://,singleflight_stampede_1key,asyncio_tcp_barrier,1,250,5047.3,31.74,32.54,0.0,YES,"selects=1, coalesced=249"
+SQLite3-WAL+memory://,singleflight_stampede_1key,asyncio_tcp_barrier,1,500,6504.4,54.9,55.34,0.0,YES,"selects=1, coalesced=499"
+SQLite3-WAL+memory://,singleflight_stampede_1key,asyncio_tcp_barrier,1,1000,5929.5,91.76,116.44,0.0,YES,"selects=1, coalesced=719"
+SQLite3-WAL+memory://,link_create_single,httpx_async,1,10,162.9,152.69,773.25,0.0,YES,"q/link=3.0, dupes=0"
+SQLite3-WAL+memory://,link_create_single,httpx_async,1,50,124.3,729.75,1230.47,0.0,NO,"q/link=3.0, dupes=0"
+SQLite3-WAL+memory://,link_create_single,httpx_async,1,100,134.7,1105.7,1282.17,0.0,NO,"q/link=3.0, dupes=0"
+SQLite3-WAL+memory://,link_create_bulk100,httpx_async,1,1,3474.2,30.11,30.11,0.0,YES,"links/s, q/link=0.03"
+SQLite3-WAL+memory://,link_create_bulk100,httpx_async,1,5,3089.5,160.17,160.17,0.0,YES,"links/s, q/link=0.03"
+SQLite3-WAL+memory://,link_create_bulk100,httpx_async,1,10,2166.8,453.84,453.84,0.0,YES,"links/s, q/link=0.03"
+SQLite3-WAL+memory://,analytics_memory_durable,asyncio_tcp,1,200,10549.1,31.02,55.01,0.0,YES,"proc_rps=6131.1, peak_q=6844, 71 in-flight at poll"
+SQLite3-WAL+memory://,analytics_outbox_baseline,asyncio_tcp,1,50,262.8,239.92,1519.73,0.0,YES,"proc_rps=260.7, zero_loss=True"
+SQLite3-WAL+memory://,analytics_outbox_baseline,asyncio_tcp,1,100,203.4,510.63,2200.91,0.0,NO,"proc_rps=203.3, zero_loss=True"
+SQLite3-WAL+memory://,analytics_outbox_baseline,asyncio_tcp,1,250,197.7,1133.85,2556.01,0.0,NO,"proc_rps=197.6, zero_loss=True"
+SQLite3-WAL+memory://,analytics_outbox_exp1_core_insert,asyncio_tcp,1,50,256.7,229.52,1065.78,0.0,YES,"proc_rps=255.6, combined 4500/4500 reconciled"
+SQLite3-WAL+memory://,analytics_outbox_exp1_core_insert,asyncio_tcp,1,100,239.1,515.05,1587.73,0.0,NO,"proc_rps=238.3, combined 4500/4500 reconciled"
+SQLite3-WAL+memory://,analytics_outbox_exp1_core_insert,asyncio_tcp,1,250,430.8,678.59,811.41,0.0,NO,"proc_rps=430.6, combined 4500/4500 reconciled"
+SQLite3-WAL+memory://,api_key_read_links,httpx_async,1,50,142.9,523.14,794.62,0.0,NO,Uncached APIKey JOIN User (2 DB sessions/req)
+SQLite3-WAL+memory://,api_key_read_links,httpx_async,1,100,94.9,2813.19,4279.06,0.0,NO,Uncached APIKey JOIN User (2 DB sessions/req)
+SQLite3-WAL+memory://,locust_anon_c100_baseline,locust_gevent,1,100,1788.53,49.0,100.0,0.0,YES,"verdict=PASS, redirect_p95=49.0, redirect_p99=100.0"
+SQLite3-WAL+memory://,locust_anon_c250_baseline,locust_gevent,1,250,1503.23,220.0,350.0,0.0,YES,"verdict=PASS, redirect_p95=220.0, redirect_p99=350.0"
+SQLite3-WAL+memory://,locust_anon_c500_baseline,locust_gevent,1,500,1059.42,560.0,2600.0,0.0,NO,"verdict=WARNING, redirect_p95=560.0, redirect_p99=2600.0"
+SQLite3-WAL+memory://,locust_mixed_c100_baseline,locust_gevent,1,100,176.86,7600.0,7890.34,0.0,NO,"verdict=WARNING, redirect_p95=220.0, redirect_p99=290.0"
+SQLite3-WAL+memory://,locust_mixed_c250_baseline,locust_gevent,1,250,183.49,9600.0,9756.29,0.0,NO,"verdict=FAIL, redirect_p95=900.0, redirect_p99=2800.0"
+SQLite3-WAL+memory://,locust_apikey_c50_baseline,locust_gevent,1,50,86.43,1800.0,2500.0,0.0,YES,"verdict=PASS, redirect_p95=1800.0, redirect_p99=2500.0"
+SQLite3-WAL+memory://,locust_mixed_c100_exp2_after,locust_gevent,1,100,479.43,1200.0,2900.0,0.0,YES,"verdict=PASS, redirect_p95=73.0, 106K click_events"
+SQLite3-WAL+memory://,locust_mixed_c250_exp2_after,locust_gevent,1,250,569.8,2100.0,3200.0,0.0,YES,"verdict=PASS, redirect_p95=110.0, 106K click_events"
+SQLite3-WAL+memory://,multiworker_1p_hot,asyncio_tcp,1,500,5828.0,138.16,148.5,0.0,YES,uvicorn_workers (memory:// per-process caveat)
+SQLite3-WAL+memory://,multiworker_1p_hot,asyncio_tcp,1,1000,5492.0,264.19,295.59,0.0,YES,uvicorn_workers (memory:// per-process caveat)
+SQLite3-WAL+memory://,multiworker_2p_hot,asyncio_tcp,2,500,8014.0,120.47,200.42,0.0,YES,independent_processes_round_robin (memory:// per-process caveat)
+SQLite3-WAL+memory://,multiworker_2p_hot,asyncio_tcp,2,1000,8707.3,173.5,217.6,0.0,YES,independent_processes_round_robin (memory:// per-process caveat)
+SQLite3-WAL+memory://,multiworker_4p_hot,asyncio_tcp,4,500,8271.4,87.96,126.38,0.0,YES,independent_processes_round_robin (memory:// per-process caveat)
+SQLite3-WAL+memory://,multiworker_4p_hot,asyncio_tcp,4,1000,7720.0,182.74,236.89,0.0,YES,independent_processes_round_robin (memory:// per-process caveat)
+SQLite3-WAL+memory://,analytics_outbox_exp4_precompiled,asyncio_tcp,1,50,256.1,231.86,1639.2,0.0,YES,Pre-compiled Core INSERT inside engine.begin()
+SQLite3-WAL+memory://,analytics_outbox_exp4_precompiled,asyncio_tcp,1,100,471.0,125.26,294.82,0.0,YES,Pre-compiled Core INSERT inside engine.begin()
+SQLite3-WAL+memory://,analytics_outbox_exp4_precompiled,asyncio_tcp,1,250,575.7,363.42,656.78,0.0,YES,Pre-compiled Core INSERT inside engine.begin()

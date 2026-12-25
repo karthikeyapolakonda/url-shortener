@@ -1,0 +1,6 @@
+method,name,requests,failures,rps,avg_ms,median_ms,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+GET,GET /api/auth/me [expected-401-bad-key],194,0,10.12,186.19,66.0,66.0,470.0,650.0,950.0,1478.17
+GET,GET /api/links [api-key:read],724,0,37.78,413.64,140.0,140.0,1000.0,1600.0,2500.0,2984.33
+GET,GET /api/links [expected-200-or-429-key-limit],201,0,10.49,428.01,200.0,200.0,1000.0,1300.0,1800.0,2650.36
+POST,POST /api/links [api-key:write],300,0,15.65,413.26,150.0,150.0,1100.0,1800.0,2400.0,2734.78
+POST,POST /api/links [expected-403-scope],330,0,17.22,249.13,89.0,89.0,580.0,860.0,1900.0,2213.39

@@ -20,7 +20,7 @@ import asyncio
 import json
 import random
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -29,12 +29,12 @@ from typing import Any
 from uuid import uuid4
 
 import structlog
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import bindparam, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from ..cache import RedisUnavailableError, redis_streams_gateway
 from ..core.config import settings
-from ..db.session import AsyncSessionLocal
+from ..db.session import AsyncSessionLocal, engine
 from ..models import AnalyticsDeadLetter, AnalyticsOutbox, ClickEvent, ClickRollup, Link
 from ..monitoring.metrics import (
     ANALYTICS_BATCH_SIZE,
@@ -55,6 +55,7 @@ from ..schemas import AnalyticsSummaryOut, PopularLinkOut
 from ..utils.privacy import extract_referrer_domain, hash_ip, parse_user_agent
 
 logger = structlog.get_logger(__name__)
+_OUTBOX_INSERT_STMT: Any = None
 
 
 def _hour_bucket(dt: datetime) -> datetime:
@@ -467,6 +468,7 @@ class ClickAnalyticsBuffer:
         self._ensured_groups: set[tuple[str, str]] = set()
         self._last_reclaim_ts: float = 0.0
         self._last_pending_gauge_ts: float = 0.0
+        self._last_outbox_fallback_ts: float = 0.0
         self._accepted_total = 0
         self._persisted_total = 0
         self._deduplicated_total = 0
@@ -476,6 +478,7 @@ class ClickAnalyticsBuffer:
         self._dead_lettered_total = 0
         self._retries_total = 0
         self._flush_errors = 0
+        self._in_flight_count = 0
         self._last_heartbeat: float = 0.0
 
     def _ensure_queue(self) -> asyncio.Queue[PendingClickEvent]:
@@ -616,20 +619,33 @@ class ClickAnalyticsBuffer:
         return await self._write_outbox(ev)
 
     async def _write_outbox(self, ev: PendingClickEvent) -> bool:
+        global _OUTBOX_INSERT_STMT
+        if _OUTBOX_INSERT_STMT is None:
+            _OUTBOX_INSERT_STMT = insert(AnalyticsOutbox.__table__).values(
+                event_id=bindparam("b_event_id"),
+                link_id=bindparam("b_link_id"),
+                short_code=bindparam("b_short_code"),
+                payload_json=bindparam("b_payload_json"),
+                status="pending",
+                attempts=0,
+                next_retry_at=bindparam("b_next_retry_at"),
+            )
+        now = datetime.now(UTC)
+        payload = ev.to_payload_json()
         try:
-            async with AsyncSessionLocal() as db:
-                db.add(
-                    AnalyticsOutbox(
-                        event_id=ev.event_id,
-                        link_id=ev.link_id,
-                        short_code=ev.short_code,
-                        payload_json=ev.to_payload_json(),
-                        status="pending",
-                        attempts=0,
-                        next_retry_at=datetime.now(UTC),
-                    )
+            # Pre-compiled Core INSERT inside engine.begin() eliminates ORM Session and SQL coercion
+            # overhead while preserving per-event COMMIT durability on disk.
+            async with engine.begin() as conn:
+                await conn.execute(
+                    _OUTBOX_INSERT_STMT,
+                    {
+                        "b_event_id": ev.event_id,
+                        "b_link_id": ev.link_id,
+                        "b_short_code": ev.short_code,
+                        "b_payload_json": payload,
+                        "b_next_retry_at": now,
+                    },
                 )
-                await db.commit()
         except IntegrityError:
             self._ingest_duplicates_total += 1
             ANALYTICS_EVENTS_DEDUPLICATED_TOTAL.inc()
@@ -677,6 +693,15 @@ class ClickAnalyticsBuffer:
             await asyncio.gather(stop_task, wake_task, return_exceptions=True)
             raise
 
+    async def drain_outbox_fallback_once(self, *, force: bool = False) -> int:
+        """Drain durable `analytics_outbox` rows written during Redis Streams outages."""
+        interval_s = max(1.0, settings.analytics_outbox_idle_max_ms / 1000.0)
+        now_mono = time.monotonic()
+        if not force and (now_mono - self._last_outbox_fallback_ts) < interval_s:
+            return 0
+        self._last_outbox_fallback_ts = now_mono
+        return await self.process_outbox_once()
+
     async def _run_loop(self) -> None:
         outbox_idle_s = settings.analytics_flush_interval_ms / 1000.0
         while not self._stop_event.is_set():
@@ -685,6 +710,8 @@ class ClickAnalyticsBuffer:
             try:
                 if self.backend == "streams":
                     processed = await self.process_streams_once()
+                    with suppress(Exception):
+                        processed += await self.drain_outbox_fallback_once()
                     if processed == 0:
                         await asyncio.wait_for(
                             self._stop_event.wait(),
@@ -708,6 +735,9 @@ class ClickAnalyticsBuffer:
             except Exception as exc:
                 self._flush_errors += 1
                 logger.warning("analytics.worker_loop_error", backend=self.backend, error_type=type(exc).__name__)
+                if self.backend == "streams":
+                    with suppress(Exception):
+                        await self.drain_outbox_fallback_once(force=True)
                 await asyncio.sleep(0.2)
 
     async def _run_memory_tick(self) -> None:
@@ -1102,43 +1132,49 @@ class ClickAnalyticsBuffer:
         if not batch:
             return 0
 
-        async with self._flush_lock:
-            started_at = perf_counter()
-            persisted = 0
-            deduped = 0
-            max_attempts = settings.analytics_max_retries
-            try:
-                for attempt in range(max_attempts):
-                    try:
-                        persisted, deduped, _skipped = await persist_events_idempotently(batch)
-                        break
-                    except OperationalError as exc:
-                        msg = str(exc).lower()
-                        is_transient = "locked" in msg or "busy" in msg or "deadlock" in msg
-                        if not is_transient or attempt == max_attempts - 1:
-                            raise
-                        self._retries_total += 1
-                        ANALYTICS_RETRIES_TOTAL.inc()
-                        await asyncio.sleep(0.05 * (2**attempt) + random.uniform(0.0, 0.05))
-            except Exception as exc:
-                self._flush_errors += 1
-                for ev in batch:
-                    ev.attempts = max_attempts
-                    with suppress(Exception):
-                        await record_dead_letter(ev, source_backend="memory", last_error=f"{type(exc).__name__}: {exc}")
-                    self._dead_lettered_total += 1
-                logger.warning("analytics.memory_batch_dlq", error_type=type(exc).__name__, batch_size=len(batch))
-                return 0
-            finally:
-                self._decrement_pending(batch)
+        self._in_flight_count += len(batch)
+        try:
+            async with self._flush_lock:
+                started_at = perf_counter()
+                persisted = 0
+                deduped = 0
+                max_attempts = settings.analytics_max_retries
+                try:
+                    for attempt in range(max_attempts):
+                        try:
+                            persisted, deduped, _skipped = await persist_events_idempotently(batch)
+                            break
+                        except OperationalError as exc:
+                            msg = str(exc).lower()
+                            is_transient = "locked" in msg or "busy" in msg or "deadlock" in msg
+                            if not is_transient or attempt == max_attempts - 1:
+                                raise
+                            self._retries_total += 1
+                            ANALYTICS_RETRIES_TOTAL.inc()
+                            await asyncio.sleep(0.05 * (2**attempt) + random.uniform(0.0, 0.05))
+                except Exception as exc:
+                    self._flush_errors += 1
+                    for ev in batch:
+                        ev.attempts = max_attempts
+                        with suppress(Exception):
+                            await record_dead_letter(
+                                ev, source_backend="memory", last_error=f"{type(exc).__name__}: {exc}"
+                            )
+                        self._dead_lettered_total += 1
+                    logger.warning("analytics.memory_batch_dlq", error_type=type(exc).__name__, batch_size=len(batch))
+                    return 0
+                finally:
+                    self._decrement_pending(batch)
 
-            self._persisted_total += persisted
-            self._deduplicated_total += deduped
-            ANALYTICS_EVENTS_FLUSHED_TOTAL.inc(persisted)
-            ANALYTICS_EVENTS_DEDUPLICATED_TOTAL.inc(deduped)
-            ANALYTICS_FLUSH_DURATION.observe(perf_counter() - started_at)
-            ANALYTICS_BATCH_SIZE.observe(len(batch))
-            return persisted
+                self._persisted_total += persisted
+                self._deduplicated_total += deduped
+                ANALYTICS_EVENTS_FLUSHED_TOTAL.inc(persisted)
+                ANALYTICS_EVENTS_DEDUPLICATED_TOTAL.inc(deduped)
+                ANALYTICS_FLUSH_DURATION.observe(perf_counter() - started_at)
+                ANALYTICS_BATCH_SIZE.observe(len(batch))
+                return persisted
+        finally:
+            self._in_flight_count = max(0, self._in_flight_count - len(batch))
 
     async def reconciliation(self) -> dict[str, Any]:
         """Return exact event accounting across ingestion, persistence, pending, and DLQ."""
@@ -1170,8 +1206,9 @@ class ClickAnalyticsBuffer:
             )
 
         mem_qsize = self._queue.qsize() if self._queue is not None else 0
+        mem_pending = mem_qsize + self._in_flight_count
         pending = (
-            mem_qsize if self.backend == "memory" else (outbox_pending if self.backend == "outbox" else stream_pel)
+            mem_pending if self.backend == "memory" else (outbox_pending if self.backend == "outbox" else stream_pel)
         )
         accounted = (
             self._persisted_total
@@ -1192,6 +1229,7 @@ class ClickAnalyticsBuffer:
             "dropped_total": self._dropped_total,
             "dead_lettered_total": self._dead_lettered_total,
             "pending_count": pending,
+            "in_flight_count": self._in_flight_count,
             "unexplained_loss": max(0, self._accepted_total - accounted),
             "outbox_pending_db": outbox_pending,
             "dlq_unresolved_db": dlq_unresolved,
@@ -1210,6 +1248,7 @@ class ClickAnalyticsBuffer:
             "delivery_policy": settings.analytics_delivery_policy,
             "running": self.is_running,
             "queue_depth": qsize,
+            "in_flight_count": self._in_flight_count,
             "queue_max_size": settings.analytics_queue_max_size,
             "batch_size": settings.analytics_batch_size,
             "adaptive_batch_max": settings.analytics_adaptive_batch_max,
@@ -1242,8 +1281,20 @@ class ClickAnalyticsBuffer:
         self._dead_lettered_total = 0
         self._retries_total = 0
         self._flush_errors = 0
+        self._in_flight_count = 0
+        _breakdown_cache.clear()
+        _breakdown_inflight.clear()
         ANALYTICS_QUEUE_DEPTH.set(0)
         ANALYTICS_DLQ_DEPTH.set(0)
+
+
+_breakdown_cache: OrderedDict[tuple[Any, ...], tuple[float, dict[str, Any]]] = OrderedDict()
+_breakdown_inflight: dict[tuple[Any, ...], asyncio.Future[dict[str, Any]]] = {}
+
+
+def reset_breakdown_cache_for_tests() -> None:
+    _breakdown_cache.clear()
+    _breakdown_inflight.clear()
 
 
 class AnalyticsService:
@@ -1273,6 +1324,63 @@ class AnalyticsService:
     async def get_popular_links(self, owner_id: int, limit: int = 10) -> list[PopularLinkOut]:
         popular = await self.repo.get_popular_links(owner_id, limit=limit)
         return [self._to_popular_out(link) for link in popular]
+
+    async def get_breakdown(
+        self,
+        owner_id: int,
+        *,
+        short_code: str | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        limit: int = 10,
+    ) -> dict[str, Any]:
+        """Return click breakdown using bounded LRU+TTL cache with per-key singleflight coalescing."""
+        ttl = settings.analytics_breakdown_cache_ttl_seconds
+        if ttl <= 0:
+            return await self.repo.get_breakdown(
+                owner_id, short_code=short_code, start=start, end=end, limit=limit
+            )
+        key = (
+            owner_id,
+            short_code or "",
+            start.isoformat() if start is not None else "",
+            end.isoformat() if end is not None else "",
+            limit,
+        )
+        now = time.monotonic()
+        cached = _breakdown_cache.get(key)
+        if cached is not None:
+            expires_at, value = cached
+            if expires_at > now:
+                _breakdown_cache.move_to_end(key)
+                return value
+            _breakdown_cache.pop(key, None)
+
+        existing = _breakdown_inflight.get(key)
+        if existing is not None:
+            return await asyncio.shield(existing)
+
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[dict[str, Any]] = loop.create_future()
+        _breakdown_inflight[key] = future
+        try:
+            data = await self.repo.get_breakdown(
+                owner_id, short_code=short_code, start=start, end=end, limit=limit
+            )
+            max_sz = settings.analytics_breakdown_cache_max_size
+            _breakdown_cache[key] = (time.monotonic() + ttl, data)
+            _breakdown_cache.move_to_end(key)
+            while len(_breakdown_cache) > max_sz:
+                _breakdown_cache.popitem(last=False)
+            future.set_result(data)
+            return data
+        except BaseException as exc:
+            if not future.done():
+                future.set_exception(exc)
+            raise
+        finally:
+            if _breakdown_inflight.get(key) is future:
+                _breakdown_inflight.pop(key, None)
 
 
 analytics_buffer = ClickAnalyticsBuffer()

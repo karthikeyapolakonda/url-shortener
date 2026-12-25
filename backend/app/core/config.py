@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     db_pool_timeout_seconds: float = Field(default=10.0, gt=0)
     db_pool_recycle_seconds: int = 1800
     db_pool_pre_ping: bool = True
+    # When true, fail startup fast if SQLite or memory:// Redis is configured (for real-infra benchmarks)
+    strict_infra_mode: bool = False
     db_use_pgbouncer: bool = False
     db_use_null_pool: bool = False
     db_statement_cache_size: int | None = Field(default=None, ge=0)
@@ -104,6 +106,8 @@ class Settings(BaseSettings):
     analytics_store_raw_events: bool = True
     analytics_raw_event_sample_rate: float = Field(default=1.0, ge=0.0, le=1.0)
     analytics_rollup_enabled: bool = True
+    analytics_breakdown_cache_ttl_seconds: float = Field(default=10.0, ge=0.0, le=300.0)
+    analytics_breakdown_cache_max_size: int = Field(default=512, ge=16, le=10_000)
     analytics_ip_hash_salt: str = "change-this-analytics-salt-in-production"
 
     expiration_worker_enabled: bool = True
@@ -205,6 +209,16 @@ class Settings(BaseSettings):
                 raise ValueError("ANALYTICS_IP_HASH_SALT must be customized in production")
             if self.expose_dev_tokens:
                 raise ValueError("EXPOSE_DEV_TOKENS must be false in production")
+        if self.strict_infra_mode:
+            if self.database_url.startswith("sqlite"):
+                raise ValueError("STRICT_INFRA_MODE forbids SQLite DATABASE_URL; use postgresql+asyncpg://")
+            if self.redis_enabled:
+                if self.effective_redis_cache_url.startswith("memory://"):
+                    raise ValueError("STRICT_INFRA_MODE forbids memory:// REDIS_CACHE_URL; use redis:// or rediss://")
+                if self.analytics_backend == "streams" and self.effective_redis_streams_url.startswith("memory://"):
+                    raise ValueError(
+                        "STRICT_INFRA_MODE forbids memory:// REDIS_STREAMS_URL for streams backend"
+                    )
         return self
 
 

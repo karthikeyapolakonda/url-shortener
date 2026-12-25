@@ -1,0 +1,103 @@
+{
+  "captured_at_utc": "2026-12-25T06:05:03.639255+00:00",
+  "os": "Windows 11 (ARM64)",
+  "python_version": "3.12.10",
+  "counts": {
+    "PASS": 3,
+    "WARNING": 6,
+    "FAIL": 0,
+    "BLOCKED": 9
+  },
+  "checks": [
+    {
+      "check": "Host architecture",
+      "status": "PASS",
+      "detail": "Windows 11 (ARM64) \u2014 ARM64 native multi-arch images supported"
+    },
+    {
+      "check": "Docker engine",
+      "status": "BLOCKED",
+      "detail": "docker CLI not found in PATH"
+    },
+    {
+      "check": "Docker Compose",
+      "status": "BLOCKED",
+      "detail": "Requires Docker CLI / Compose v2"
+    },
+    {
+      "check": "PostgreSQL 16",
+      "status": "BLOCKED",
+      "detail": "Port 5432 closed and Docker engine unavailable"
+    },
+    {
+      "check": "PgBouncer",
+      "status": "BLOCKED",
+      "detail": "Port 6432 closed and Docker engine unavailable"
+    },
+    {
+      "check": "Redis 7 (cache)",
+      "status": "BLOCKED",
+      "detail": "Port 6379 closed and Docker engine unavailable"
+    },
+    {
+      "check": "Redis 7 (streams)",
+      "status": "BLOCKED",
+      "detail": "Port 6380 closed and Docker engine unavailable"
+    },
+    {
+      "check": "Nginx (API gateway)",
+      "status": "BLOCKED",
+      "detail": "Port 8000 closed and Docker engine unavailable"
+    },
+    {
+      "check": "Prometheus",
+      "status": "BLOCKED",
+      "detail": "Port 9090 closed and Docker engine unavailable"
+    },
+    {
+      "check": "Grafana",
+      "status": "BLOCKED",
+      "detail": "Port 3001 closed and Docker engine unavailable"
+    },
+    {
+      "check": "Env: DATABASE_URL",
+      "status": "WARNING",
+      "detail": "Unset in current shell (docker-compose sets PG16)"
+    },
+    {
+      "check": "Env: REDIS_CACHE_URL",
+      "status": "WARNING",
+      "detail": "Unset in current shell (docker-compose sets Redis 7)"
+    },
+    {
+      "check": "Env: REDIS_STREAMS_URL",
+      "status": "WARNING",
+      "detail": "Unset in current shell (docker-compose sets Redis 7)"
+    },
+    {
+      "check": "STRICT_INFRA_MODE",
+      "status": "WARNING",
+      "detail": "Unset/false in shell (enabled in docker-compose.yml)"
+    },
+    {
+      "check": "Env: JWT_SECRET_KEY",
+      "status": "WARNING",
+      "detail": "Unset in shell (ephemeral/Compose value required)"
+    },
+    {
+      "check": "Database migrations",
+      "status": "PASS",
+      "detail": "4 revisions present (latest: 20261221_0004_platform_upgrade.py)"
+    },
+    {
+      "check": "Disk space",
+      "status": "PASS",
+      "detail": "360.48 GB free at repository drive"
+    },
+    {
+      "check": "Available memory",
+      "status": "WARNING",
+      "detail": "3.55 GB available / 15.61 GB total"
+    }
+  ]
+}

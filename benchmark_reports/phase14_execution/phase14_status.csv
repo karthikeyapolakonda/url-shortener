@@ -1,0 +1,19 @@
+check,status,detail
+Host architecture,PASS,Windows 11 (ARM64) — ARM64 native multi-arch images supported
+Docker engine,BLOCKED,docker CLI not found in PATH
+Docker Compose,BLOCKED,Requires Docker CLI / Compose v2
+PostgreSQL 16,BLOCKED,Port 5432 closed and Docker engine unavailable
+PgBouncer,BLOCKED,Port 6432 closed and Docker engine unavailable
+Redis 7 (cache),BLOCKED,Port 6379 closed and Docker engine unavailable
+Redis 7 (streams),BLOCKED,Port 6380 closed and Docker engine unavailable
+Nginx (API gateway),BLOCKED,Port 8000 closed and Docker engine unavailable
+Prometheus,BLOCKED,Port 9090 closed and Docker engine unavailable
+Grafana,BLOCKED,Port 3001 closed and Docker engine unavailable
+Env: DATABASE_URL,WARNING,Unset in current shell (docker-compose sets PG16)
+Env: REDIS_CACHE_URL,WARNING,Unset in current shell (docker-compose sets Redis 7)
+Env: REDIS_STREAMS_URL,WARNING,Unset in current shell (docker-compose sets Redis 7)
+STRICT_INFRA_MODE,WARNING,Unset/false in shell (enabled in docker-compose.yml)
+Env: JWT_SECRET_KEY,WARNING,Unset in shell (ephemeral/Compose value required)
+Database migrations,PASS,4 revisions present (latest: 20261221_0004_platform_upgrade.py)
+Disk space,PASS,360.48 GB free at repository drive
+Available memory,WARNING,3.55 GB available / 15.61 GB total

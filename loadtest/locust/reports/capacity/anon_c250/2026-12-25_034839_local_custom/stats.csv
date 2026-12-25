@@ -1,0 +1,2 @@
+method,name,requests,failures,rps,avg_ms,median_ms,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+GET,GET /{short_code} [anon],37510,0,1503.73,114.38,100.0,100.0,200.0,220.0,350.0,853.48

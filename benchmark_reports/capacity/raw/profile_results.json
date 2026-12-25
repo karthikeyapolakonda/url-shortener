@@ -1,0 +1,43 @@
+{
+  "phase": "profile",
+  "metadata": {
+    "captured_at_utc": "2026-12-25T03:51:08.402533+00:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "ARM64",
+    "cpu_physical_cores": 8,
+    "cpu_logical_cores": 8,
+    "ram_total_gb": 15.61,
+    "ram_free_start_gb": 3.53,
+    "python_version": "3.12.10",
+    "fastapi_version": "0.168.3",
+    "uvicorn_version": "0.58.0",
+    "sqlalchemy_version": "2.1.10",
+    "redis_py_version": "8.2.1",
+    "locust_version": "2.48.0",
+    "gevent_version": "26.9.0",
+    "psutil_version": "7.2.2",
+    "windows_dynamic_tcp_ports": "Protocol tcp Dynamic Port Range | --------------------------------- | Start Port      : 49152 | Number of Ports : 16384",
+    "database_engine": "SQLite 3 (WAL mode, temp disk file)",
+    "redis_implementation": "memory:// in-process emulation (NOT Redis 7)",
+    "shared_load_generator_host": true,
+    "real_postgres_available": false,
+    "real_redis_available": false,
+    "note": "All measurements in this suite run on a single host with SQLite WAL + memory:// Redis. Do NOT report these as PostgreSQL 16, Redis 7, PgBouncer, or distributed-cluster benchmarks."
+  },
+  "profiles": {
+    "memory": {
+      "backend": "memory",
+      "calls": 2000,
+      "total_calls": 86437,
+      "total_tt_ms": 65.46,
+      "top_tottime": "         86437 function calls in 0.065 seconds\n\n   Ordered by: internal time\n   List reduced from 38 to 20 due to restriction <20>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n     2000    0.008    0.000    0.027    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\services\\analytics_service.py:120(build_click_event)\n     2000    0.006    0.000    0.008    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\uuid.py:139(__init__)\n     6000    0.005    0.000    0.013    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\prometheus_client\\metrics.py:347(inc)\n     2000    0.005    0.000    0.045    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\services\\analytics_service.py:516(enqueue)\n     2000    0.005    0.000    0.065    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\services\\url_service.py:367(resolve_redirect)\n     6000    0.004    0.000    0.006    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\prometheus_client\\values.py:27(inc)\n     2000    0.004    0.000    0.008    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\queues.py:137(put_nowait)\n     2000    0.003    0.000    0.011    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\cache\\link_cache.py:250(get_cached_link)\n     2000    0.002    0.000    0.012    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\uuid.py:723(uuid4)\n     2000    0.002    0.000    0.003    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\cache\\link_cache.py:83(get)\n     2000    0.002    0.000    0.002    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\utils\\privacy.py:32(hash_ip)\n     6031    0.002    0.000    0.002    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\prometheus_client\\metrics.py:75(_raise_if_not_observable)\n     6031    0.002    0.000    0.002    0.000 {method '__exit__' of '_thread.lock' objects}\n     2000    0.001    0.000    0.002    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\queues.py:99(full)\n     2000    0.001    0.000    0.001    0.000 <string>:2(__init__)\n     2000    0.001    0.000    0.001    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\utils\\privacy.py:100(parse_user_agent)\n     2000    0.001    0.000    0.002    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\queues.py:53(_put)\n     2000    0.001    0.000    0.001    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\uuid.py:334(hex)\n     2000    0.001    0.000    0.001    0.000 {built-in method now}\n     2000    0.001    0.000    0.001    0.000 {built-in method nt.urandom}\n\n\n"
+    },
+    "outbox": {
+      "backend": "outbox",
+      "calls": 300,
+      "total_calls": 603336,
+      "total_tt_ms": 903.15,
+      "top_tottime": "         603336 function calls (575486 primitive calls) in 0.903 seconds\n\n   Ordered by: internal time\n   List reduced from 453 to 20 due to restriction <20>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n     6900    0.079    0.000    0.233    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\windows_events.py:761(_poll)\n  6899/19    0.052    0.000    0.007    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\base_events.py:1922(_run_once)\n     3000    0.045    0.000    0.045    0.000 {method 'send' of '_socket.socket' objects}\n     9900    0.041    0.000    0.041    0.000 {built-in method _overlapped.GetQueuedCompletionStatus}\n 5400/600    0.027    0.000    0.787    0.001 {method 'switch' of 'greenlet.greenlet' objects}\n    10200    0.020    0.000    1.159    0.000 {method 'run' of '_contextvars.Context' objects}\n     2999    0.018    0.000    0.018    0.000 {method 'get' of '_queue.SimpleQueue' objects}\n 10199/29    0.016    0.000    0.003    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\events.py:86(_run)\n    10200    0.015    0.000    0.031    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\base_events.py:818(_call_soon)\n     3000    0.012    0.000    0.012    0.000 {method 'WSARecv' of '_overlapped.Overlapped' objects}\n 3900/300    0.011    0.000    0.659    0.002 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\orm\\state_changes.py:93(_go)\n    10200    0.010    0.000    0.013    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\events.py:36(__init__)\n     3600    0.010    0.000    0.973    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\services\\url_service.py:367(resolve_redirect)\n     6000    0.010    0.000    0.022    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\aiosqlite\\core.py:150(_execute)\n     3000    0.009    0.000    0.041    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\windows_events.py:482(recv)\n     3600    0.009    0.000    0.846    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py:177(greenlet_spawn)\n     6900    0.009    0.000    0.424    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\windows_events.py:443(select)\n     3600    0.008    0.000    0.936    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\services\\analytics_service.py:558(ingest_event)\n     7200    0.008    0.000    0.029    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\base_events.py:789(call_soon)\n     3600    0.007    0.000    0.909    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\app\\services\\analytics_service.py:618(_write_outbox)\n\n\n"
+    }
+  }
+}

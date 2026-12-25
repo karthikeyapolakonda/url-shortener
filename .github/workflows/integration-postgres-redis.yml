@@ -1,0 +1,321 @@
+name: Integration (PostgreSQL 16 + Dual Redis 7)
+
+on:
+  push:
+    branches: ["feat/**", "perf/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      max_users:
+        description: "Max Locust virtual users on shared runner (1-1000)"
+        required: false
+        default: "1000"
+        type: string
+      stage_duration:
+        description: "Duration per Locust stage (1s-99s or 1m-5m)"
+        required: false
+        default: "60s"
+        type: string
+      locust_workers:
+        description: "Distributed Locust worker replicas (1-4)"
+        required: false
+        default: "2"
+        type: string
+      seed_count:
+        description: "Seeded PostgreSQL URL rows (5000-100000)"
+        required: false
+        default: "100000"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-real-infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-redis-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: url_shortener
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+      redis-cache:
+        image: redis:7-alpine
+        command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+      redis-streams:
+        image: redis:7-alpine
+        command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes --appendfsync everysec
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:ci_password@localhost:5432/url_shortener
+      STRICT_INFRA_MODE: "true"
+      REDIS_ENABLED: "true"
+      REDIS_CACHE_URL: redis://localhost:6379/0
+      REDIS_STREAMS_URL: redis://localhost:6380/0
+      ANALYTICS_BACKEND: streams
+      ANALYTICS_DELIVERY_POLICY: durable
+      JWT_SECRET_KEY: ci-only-secret-key-at-least-32-chars-long-0001
+      ANALYTICS_IP_HASH_SALT: ci-only-analytics-salt-0001
+      EXPOSE_DEV_TOKENS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Record runner hardware & architecture
+        run: |
+          echo "arch=$(uname -m) kernel=$(uname -r) cpus=$(nproc)"
+          free -h
+          df -h .
+      - name: Alembic migrations on PostgreSQL 16
+        run: |
+          alembic upgrade head
+          alembic downgrade -1
+          alembic upgrade head
+      - name: Real PostgreSQL 16 + dual Redis 7 verification (fencing, Lua RL, atomic outbox, Streams, fallback drain)
+        run: |
+          python - <<'PY'
+          import asyncio, subprocess, sys
+          from datetime import UTC, datetime, timedelta
+          from unittest.mock import patch
+          from sqlalchemy import func, select, text
+          from app.cache import RedisUnavailableError, redis_cache_gateway, redis_streams_gateway
+          from app.core.config import settings
+          from app.db.session import AsyncSessionLocal, check_database
+          from app.models import AnalyticsOutbox, ClickEvent, Link, User
+          from app.services.analytics_service import analytics_buffer, build_click_event
+
+          async def main():
+              await check_database()
+              assert await redis_cache_gateway.ping()
+              assert await redis_streams_gateway.ping()
+              assert not redis_cache_gateway.is_memory and not redis_streams_gateway.is_memory
+
+              # 1. Real Redis 7 Lua fence blocks stale resurrection
+              k, fk = "ci:url:v1:link:fence1", "ci:url:v1:fence:fence1"
+              await redis_cache_gateway.delete_and_fence(k, fk, fence_ttl_seconds=15)
+              assert await redis_cache_gateway.set_if_unfenced(k, fk, "stale", 60) is False
+              assert await redis_cache_gateway.get(k) is None
+              await redis_cache_gateway.delete(fk)
+              assert await redis_cache_gateway.set_if_unfenced(k, fk, "fresh", 60) is True
+              assert await redis_cache_gateway.get(k) == "fresh"
+              await redis_cache_gateway.delete(k)
+
+              # 2. Real Redis 7 atomic Lua rate limiter across 2 separate OS processes
+              rl_key = "ci:rate:v1:mp"
+              await redis_cache_gateway.delete(rl_key)
+              sub_code = (
+                  "import asyncio; from app.cache import redis_cache_gateway\n"
+                  "async def run():\n"
+                  "    vals = await asyncio.gather(*(redis_cache_gateway.increment('ci:rate:v1:mp', 60) for _ in range(400)))\n"
+                  "    print(','.join(str(c) for c, _ in vals))\n"
+                  "    await redis_cache_gateway.close()\n"
+                  "asyncio.run(run())\n"
+              )
+              p1 = subprocess.Popen([sys.executable, "-c", sub_code], stdout=subprocess.PIPE, text=True)
+              p2 = subprocess.Popen([sys.executable, "-c", sub_code], stdout=subprocess.PIPE, text=True)
+              out1, _ = p1.communicate(timeout=30)
+              out2, _ = p2.communicate(timeout=30)
+              assert p1.returncode == 0 and p2.returncode == 0
+              all_counts = sorted(int(x) for x in (out1.strip().split(",") + out2.strip().split(",")))
+              assert all_counts == list(range(1, 801)), f"Race detected in Redis Lua limiter: {len(set(all_counts))} unique"
+              await redis_cache_gateway.delete(rl_key)
+
+              # 3. Real Redis 7 Streams consumer group + XAUTOCLAIM recovery
+              stream, group = "ci:stream:clicks", "ci_cg_1"
+              await redis_streams_gateway.xgroup_create(stream, group)
+              eid = await redis_streams_gateway.xadd(stream, {"event_id": "ci-s-1"})
+              got = await redis_streams_gateway.xreadgroup(stream, group, "worker-a", count=10)
+              assert len(got) == 1 and got[0][0] == eid
+              reclaimed = await redis_streams_gateway.xautoclaim(stream, group, "worker-b", min_idle_ms=0, count=10)
+              assert len(reclaimed) == 1 and reclaimed[0][0] == eid
+              await redis_streams_gateway.xack(stream, group, [eid])
+              assert await redis_streams_gateway.xpending_count(stream, group) == 0
+
+              # 4. Real PostgreSQL 16 atomic FOR UPDATE SKIP LOCKED outbox + concurrent workers + EXPLAIN
+              async with AsyncSessionLocal() as db:
+                  u = User(email="ci-pg@example.com", hashed_password="x", is_active=True)
+                  db.add(u)
+                  await db.flush()
+                  link = Link(owner_id=u.id, short_code="cipg1", original_url="https://example.com/pg", is_active=True, clicks=0)
+                  db.add(link)
+                  await db.flush()
+                  now = datetime.now(UTC) - timedelta(seconds=1)
+                  for i in range(25):
+                      ev = build_click_event(link_id=link.id, short_code="cipg1", ip_address="1.2.3.4", user_agent="ci", referer=None, event_id=f"ci-obx-{i}")
+                      db.add(AnalyticsOutbox(event_id=ev.event_id, link_id=link.id, short_code="cipg1", payload_json=ev.to_payload_json(), status="pending", attempts=0, next_retry_at=now))
+                  await db.commit()
+                  explain = await db.execute(text("EXPLAIN SELECT id, original_url, is_active, expires_at FROM links WHERE short_code = 'cipg1'"))
+                  print("PG_EXPLAIN:", [r[0] for r in explain.all()])
+
+              settings.analytics_backend = "outbox"
+              r_a, r_b = await asyncio.gather(
+                  analytics_buffer.process_outbox_once(),
+                  analytics_buffer.process_outbox_once(),
+              )
+              assert r_a + r_b == 25, f"Expected 25 processed across 2 SKIP LOCKED workers, got {r_a}+{r_b}"
+              async with AsyncSessionLocal() as db:
+                  clicks = (await db.execute(select(Link.clicks).where(Link.short_code == "cipg1"))).scalar_one()
+                  pending = (await db.execute(select(func.count(AnalyticsOutbox.id)).where(AnalyticsOutbox.status == "pending"))).scalar_one()
+              assert clicks == 25 and pending == 0
+
+              # 5. Streams outage fallback drain on real PostgreSQL 16
+              settings.analytics_backend = "streams"
+              async def _boom(*_a, **_kw):
+                  raise RedisUnavailableError("ci simulated outage")
+              with patch.object(redis_streams_gateway, "xadd", side_effect=_boom):
+                  assert await analytics_buffer.ingest_event(link_id=None, short_code="cipg1", ip_address="1.2.3.4", user_agent="ci", referer=None, event_id="ci-fb-1") is True
+              assert await analytics_buffer.drain_outbox_fallback_once(force=True) >= 1
+              async with AsyncSessionLocal() as db:
+                  clicks = (await db.execute(select(Link.clicks).where(Link.short_code == "cipg1"))).scalar_one()
+                  fb_rows = (await db.execute(select(func.count(ClickEvent.id)).where(ClickEvent.event_id == "ci-fb-1"))).scalar_one()
+              assert clicks == 26 and fb_rows == 1
+
+              await redis_cache_gateway.close()
+              await redis_streams_gateway.close()
+              print("ALL REAL PG16 + DUAL REDIS 7 CHECKS PASSED")
+
+          asyncio.run(main())
+          PY
+
+  docker-compose-real-infra-benchmark:
+    name: Docker Compose Real-Infra Benchmark (100-1000 VUs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    needs: postgres-redis-integration
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    env:
+      MAX_USERS: ${{ inputs.max_users || '1000' }}
+      STAGE_DURATION: ${{ inputs.stage_duration || '60s' }}
+      LOCUST_WORKERS: ${{ inputs.locust_workers || '2' }}
+      SEED_LINK_COUNT: ${{ inputs.seed_count || '100000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strictly validate workflow inputs before infrastructure startup
+        run: |
+          validate_int_range() {
+            local name="$1" val="$2" min="$3" max="$4"
+            if [[ ! "${val}" =~ ^[1-9][0-9]*$ ]]; then
+              echo "INVALID ${name}='${val}': must be a positive integer without leading zeros." >&2
+              exit 2
+            fi
+            if (( val < min || val > max )); then
+              echo "INVALID ${name}=${val}: must be between ${min} and ${max}." >&2
+              exit 2
+            fi
+          }
+          validate_int_range "max_users" "${MAX_USERS}" 1 1000
+          validate_int_range "locust_workers" "${LOCUST_WORKERS}" 1 4
+          validate_int_range "seed_count" "${SEED_LINK_COUNT}" 5000 100000
+          if [[ ! "${STAGE_DURATION}" =~ ^([1-9][0-9]?s|[1-5]m)$ ]]; then
+            echo "INVALID stage_duration='${STAGE_DURATION}': must match 1s-99s or 1m-5m." >&2
+            exit 2
+          fi
+          echo "Inputs validated: max_users=${MAX_USERS} locust_workers=${LOCUST_WORKERS} seed_count=${SEED_LINK_COUNT} stage_duration=${STAGE_DURATION}"
+      - name: Generate masked ephemeral run secrets
+        run: |
+          set -euo pipefail
+          for var_spec in "POSTGRES_PASSWORD:20" "JWT_SECRET_KEY:32" "ANALYTICS_IP_HASH_SALT:24" "GRAFANA_ADMIN_PASSWORD:12"; do
+            name="${var_spec%%:*}"
+            bytes="${var_spec##*:}"
+            val="$(openssl rand -hex "${bytes}")"
+            echo "::add-mask::${val}"
+            echo "${name}=${val}" >> "${GITHUB_ENV}"
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install runner Python client dependencies
+        run: pip install -r backend/requirements.txt httpx
+      - name: Record runner hardware & architecture
+        run: |
+          mkdir -p benchmark_reports/real_infra_phase11/raw
+          {
+            echo "runner_os=$(uname -s)"
+            echo "runner_arch=$(uname -m)"
+            echo "runner_kernel=$(uname -r)"
+            echo "runner_cpus=$(nproc)"
+            free -h
+            df -h .
+            docker compose version
+            docker info --format 'docker_server={{.ServerVersion}} arch={{.Architecture}} cpus={{.NCPU}}'
+          } | tee benchmark_reports/real_infra_phase11/raw/runner_hardware.txt
+      - name: Validate Compose files & run preflight
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.yml -f loadtest/locust/docker-compose.locust.yml --profile loadtest config -q
+          python benchmark_reports/real_infra_phase11/preflight.py --offline-only
+      - name: Run Phase 11 real-infrastructure validation (100 -> 250 -> 500 -> 1000 VUs)
+        run: |
+          bash benchmark_reports/real_infra_phase11/run_real_infra_validation.sh \
+            --skip-soak \
+            --max-users "${MAX_USERS}" \
+            --seed-count "${SEED_LINK_COUNT}" \
+            --workers "${LOCUST_WORKERS}" \
+            --stage-duration "${STAGE_DURATION}"
+      - name: Collect redacted Docker Compose logs on failure
+        if: failure()
+        run: |
+          mkdir -p benchmark_reports/real_infra_phase11/raw
+          if [[ -f benchmark_reports/real_infra_phase11/data/bench_env.sh ]]; then
+            set -a
+            # shellcheck disable=SC1091
+            source benchmark_reports/real_infra_phase11/data/bench_env.sh
+            set +a
+          fi
+          docker compose -f docker-compose.yml logs --no-color --tail=300 2>&1 \
+            | python benchmark_reports/real_infra_phase11/redact_logs.py \
+                --output benchmark_reports/real_infra_phase11/raw/docker_compose_failure_logs.txt \
+            || true
+      - name: Upload raw benchmark artifacts (no credentials)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-infra-benchmarks-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            benchmark_reports/real_infra_phase11/raw/**
+            benchmark_reports/postgres_redis/real_infra_validation.json
+            !benchmark_reports/real_infra_phase11/data/**
+            !benchmark_reports/real_infra_phase11/benchmark_env.override.yml
+      - name: Cleanup containers, volumes & ephemeral credentials
+        if: always()
+        run: |
+          docker compose -f docker-compose.yml -f loadtest/locust/docker-compose.locust.yml \
+            --profile loadtest down -v --remove-orphans || true
+          rm -f benchmark_reports/real_infra_phase11/data/bench_env.sh \
+                benchmark_reports/real_infra_phase11/benchmark_env.override.yml

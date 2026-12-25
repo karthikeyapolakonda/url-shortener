@@ -1,158 +1,147 @@
-# Stub — Production-Grade Scalable URL Shortener Platform
+# Stub — High-Performance URL Shortener Platform (`v3.0.0`)
 
-## 1. Project Overview
+An asynchronously engineered, modular-monolith URL management platform built with **FastAPI**, **SQLAlchemy 2.0 (async)**, **PostgreSQL 16 (`asyncpg`) + PgBouncer**, **dual Redis 7 (Cache + AOF Streams)**, **Alembic**, **Prometheus/Grafana**, **Locust**, and **Next.js**.
 
-Stub is an asynchronously engineered, modular-monolith URL management platform built with **FastAPI**, **SQLAlchemy 2.0 (async)**, **PostgreSQL 16 (`asyncpg`) + PgBouncer**, **Redis 7 (Cache + isolated AOF Streams)**, **Alembic**, **Prometheus/Grafana**, and a **Next.js (App Router)** frontend. Existing `/api/*` and frontend contracts are preserved alongside versioned `/api/v1/*` endpoints.
+> **Honesty & Validation Scope:** All live **throughput/latency numbers in Section 15** were measured on an **isolated single-host Windows 11 ARM64 testbed** (`SQLite 3 WAL + memory://` Redis emulation). Live multi-container **PostgreSQL 16 / Redis 7 / PgBouncer / Nginx / distributed Locust** benchmarks remain **`BLOCKED`** locally (no WSL2/Docker installed) and are **not** claimed as production-validated yet. Run `python benchmark_reports/real_infra_phase11/preflight.py` and `run_real_infra_validation.sh` on Docker/Linux to reproduce real-infrastructure benchmarks.
 
-## 2. Features
+---
 
-- **Core & Advanced Links:** Base62 CSPRNG short codes (collision-safe via `UNIQUE` constraint), custom aliases, expiration, activate/deactivate, bulk create (100/tx) & bulk delete, search/filter/sort, keyset pagination, metadata (`title`, `description`, `tags`), password-protected links (Argon2id), `Idempotency-Key` retry safety, optimistic concurrency (`version` → `409`), and cached SVG/PNG QR codes (`segno`).
-- **Auth, RBAC & Multi-Tenancy:** Argon2id password hashing (off-loop), access + rotating refresh tokens with **reuse-attack revocation**, logout JTI blacklist, password reset & email verification workflows, `X-API-Key` auth with rotation/revocation, RBAC (`user`/`admin`), per-user `max_links` quotas, and custom domains with ownership verification tokens.
-- **Durable Click Analytics:** Dual durable ingestion (`streams` via Redis Streams + `XAUTOCLAIM`, `outbox` via ACID DB table), idempotent `event_id` deduplication, retries with exponential backoff, dead-letter queue (`analytics_dead_letters`), reconciliation endpoint (`GET /api/analytics/pipeline/reconciliation`), hourly `click_rollups` time-series, device/OS/browser/referrer breakdowns (salted `ip_hash` only — no raw IP stored), and formula-injection-safe CSV export.
-- **Abuse, Security & Ops:** Public rate-limited abuse reporting, admin blocklist & audit log, suspicious URL detection (never crawls submitted URLs), atomic Lua rate limiting, body-size limit (`413`), security headers, correlation/trace IDs, slow-query logging, multiprocess Prometheus metrics, and Grafana dashboard + alerts.
+## 1. Project Overview & 2. Problem Statement
 
-## 3. Architecture & Mermaid Diagrams
+Naive URL shorteners hit the database on every redirect, crumble under cold-key cache stampedes, silently drop click analytics under load, double-count retries across workers, and mix ephemeral cache evictions with durable event queues. **Stub** solves these problems cleanly inside a modular monolith with measurable benchmarks, explicit failure isolation, and reproducible load-testing guardrails.
 
-Detailed docs live in [docs/](file:///C:/Users/karth/.gemini/antigravity/scratch/url-shortener-main/docs/architecture.md).
+---
 
-### Overall Architecture
+## 3. Architecture Diagram
 
 ```mermaid
 flowchart TB
-    Client["Clients / Browsers"] --> Nginx["Nginx 1.27 (least_conn)"]
-    Nginx --> API["FastAPI API (2 replicas x 4 workers)"]
-    API --> L1["L1 LRU+TTL Cache"]
-    L1 -->|miss| RCache[("Redis 7 Cache (allkeys-lru)\n+ Pub/Sub Invalidation")]
-    RCache -->|miss| SF["Singleflight + Core SELECT"] --> PgB["PgBouncer (transaction pool=60)"]
-    API -->|"XADD"| RStreams[("Redis 7 Streams\nnoeviction + AOF everysec")]
-    RStreams -->|"XREADGROUP / XAUTOCLAIM"| AW["analytics-worker (x2)"] --> PgB
+    Client["Clients / Browsers / APIs"] --> Nginx["Nginx 1.27 (least_conn)"]
+    Nginx --> API["FastAPI (2 replicas x 4 workers)\nFastRedirectASGI + L1 LRU"]
+    API --> L1["L1 LRU+TTL (50K)"]
+    L1 -->|miss| RC[("Redis 7 Cache\nallkeys-lru + Pub/Sub")]
+    RC -->|miss| SF["Singleflight + Core SELECT"] --> PgB["PgBouncer 1.22.1\ntransaction pool=60"]
+    API -->|"XADD"| RS[("Redis 7 Streams\nnoeviction + AOF everysec")]
+    API -.->|"Outbox fallback"| PgB
+    RS -->|"XREADGROUP / XAUTOCLAIM"| AW["analytics-worker x2\n+ outbox fallback drain"] --> PgB
     CW["cleanup-worker (leader lock)"] --> PgB
-    PgB --> PG[("PostgreSQL 16 (max_connections=200)")]
-    API --> Prom["Prometheus -> Grafana"]
+    PgB --> PG[("PostgreSQL 16\nmax_connections=200")]
+    API & PG & RC & RS --> Prom["Prometheus -> Grafana"]
 ```
 
-### Redirect Request Lifecycle
+SVG diagram: [`benchmark_reports/phase13_portfolio/diagrams/architecture_overview.svg`](benchmark_reports/phase13_portfolio/diagrams/architecture_overview.svg)
+
+---
+
+## 4. Technology Stack
+
+- **Backend:** Python `3.12+`, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy `2.0+` async, `asyncpg`, Alembic, Argon2id (`pwdlib`), PyJWT, `segno`, `structlog`, `prometheus-client`.
+- **Data / Edge (Compose):** PostgreSQL `16-alpine`, PgBouncer `1.22.1-p0`, Redis `7-alpine` (×2 isolated roles), Nginx `1.27-alpine`, Prometheus `v2.54.1`, Grafana `11.2.0`.
+- **Testing & Load:** Pytest + coverage (`>= 80%` gate), HTTPX, Locust `2.x` (`loadtest/locust/`), Ruff, GitHub Actions CI + dedicated PG16/Redis 7 integration workflow.
+- **Frontend:** Next.js (App Router, TypeScript).
+
+---
+
+## 5. System Design & 6. Database Schema
+
+Clean layering: `API routes -> Services -> Repositories -> DB / Cache`. Routes stay thin; both `/api/*` and `/api/v1/*` are mounted. See [COMPLETE_ARCHITECTURE_GUIDE.md](COMPLETE_ARCHITECTURE_GUIDE.md) and [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+Core tables (`4` Alembic revisions `0001` → `0004`): `users`, `custom_domains`, `links`, `click_events`, `click_rollups`, `analytics_outbox`, `analytics_dead_letters`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `api_keys`, `abuse_reports`, `blocked_domains`, `audit_logs`.
+
+---
+
+## 7. Request Lifecycle & 8. Caching Architecture
 
 ```mermaid
 sequenceDiagram
-    participant U as User
+    participant U as Client
     participant F as FastRedirectASGIMiddleware
     participant RL as Redis Lua Limiter
-    participant S as resolve_redirect
-    participant AN as Analytics (Streams/Outbox/Memory)
+    participant C as L1 -> L2 -> Singleflight
+    participant AN as Analytics (Streams/Outbox)
 
     U->>F: GET /{code}
-    F->>RL: INCR+EXPIRE (1 RTT)
-    F->>S: L1 -> L2 -> Singleflight Core DB
-    alt Active & Unprotected
-        S->>AN: Ingest (event_id, salted ip_hash)
+    F->>RL: Atomic INCR+EXPIRE (1 RTT, fail-open)
+    F->>C: L1 LRU -> Redis L2 -> Singleflight Core SELECT
+    alt Active & unprotected
+        C->>AN: Ingest (event_id, salted ip_hash)
         F-->>U: 307 Temporary Redirect
-    else Password Protected
-        F-->>U: 401 / Unlock Form
-    else Expired
-        F-->>U: 410 Gone
-    else Missing / Inactive
-        F-->>U: 404 Not Found
+    else Password-protected
+        F-->>U: Fall through to FastAPI (401 unlock form)
+    else Expired / Missing
+        F-->>U: 410 Gone / 404 Not Found
     end
 ```
 
-### Cache Hit & Cache Miss Flow
+- **Stampede protection:** Per-key singleflight (`resolve_link_singleflight`) collapses concurrent cold misses into **1** DB `SELECT` and unblocks waiters once L1 fills.
+- **Stale-resurrection fencing:** Writes bump local epoch (`_l1_epochs`) + execute Redis Lua `delete_and_fence` (`url:v1:fence:{code}`, `15s` TTL) + publish Pub/Sub evictions; cold fills call `set_if_unfenced`.
 
-```mermaid
-flowchart LR
-    Req["Lookup code"] --> L1{"L1 Hit?"}
-    L1 -->|Yes| Return["Return CachedLink"]
-    L1 -->|No| L2{"L2 Redis Hit?"}
-    L2 -->|Yes| Fill1["Fill L1"] --> Return
-    L2 -->|No| SF["Singleflight Coalescer"] --> DB[("Core SELECT")] --> Fill2["Store L1+L2 / Negative"] --> Return
-```
+---
 
-### Analytics Processing & Failure Handling
+## 9. Analytics Pipeline & 10. Transactional Outbox
 
-```mermaid
-flowchart LR
-    Evt["ClickEvent (event_id)"] --> Ingest{"Backend"}
-    Ingest -->|streams| RS["Redis Stream (noeviction, AOF)"]
-    Ingest -->|outbox| OB[("analytics_outbox")]
-    RS -->|"XREADGROUP + XAUTOCLAIM"| W["Worker Batch"]
-    OB -->|"Pending Retry Batch"| W
-    W -->|"Dedup + Core executemany\n+ click_rollups"| DB[("PostgreSQL / SQLite")]
-    DB -->|Commit OK| Ack["XACK / processed"]
-    W -->|Retries exhausted| DLQ[("analytics_dead_letters + DLQ Stream")]
-```
+Three explicit modes (`ANALYTICS_BACKEND=streams | outbox | memory`):
+- **`streams`:** Redis Stream (`noeviction` + AOF `everysec`) → consumer groups (`XREADGROUP`) → idempotent DB commit (`ON CONFLICT DO NOTHING RETURNING`) → `XACK` only after commit, plus `XAUTOCLAIM` recovery & DLQ.
+- **`outbox` / fallback:** ACID `analytics_outbox` table drained via PostgreSQL `SELECT ... FOR UPDATE SKIP LOCKED`.
+- **Phase 12 reliability fix:** `analytics_worker.py` and `_run_loop()` now automatically run `drain_outbox_fallback_once()` even while `ANALYTICS_BACKEND=streams`, so fallback rows written during a Redis Streams outage never strand.
 
-### Background Job Lifecycle
+---
 
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> AcquireLock: interval tick
-    AcquireLock --> Skipped: lock held by peer
-    AcquireLock --> CleanBatch: leader lock acquired
-    CleanBatch --> InvalidateCaches: expired rows deactivated
-    InvalidateCaches --> CleanBatch: batch full (max 10)
-    InvalidateCaches --> PruneOutbox: batch < limit
-    PruneOutbox --> ReleaseLock: processed rows only
-    ReleaseLock --> Idle
-    Skipped --> Idle
-```
+## 11. Reliability Mechanisms & 12. Security Features
 
-### Multi-Worker Deployment
+- **Reliability:** Dead-Redis circuit breaker (`307` fail-open, `/health/ready=503`, `/health/live=200`), `STRICT_INFRA_MODE=true`, graceful shutdown drain, leader-locked expiration worker, `analytics_dead_letters`.
+- **Security:** Argon2id password hashing, rotating refresh tokens with reuse-attack chain revocation, logout JTI blacklist, scoped SHA-256 `X-API-Key` auth with instant revocation, rightmost trusted `X-Forwarded-For` IP extraction, formula-injection-safe CSV export, regex-sanitized `X-Request-ID`, CSP/HSTS/XFO/nosniff headers, salted `ip_hash` only (no raw IPs stored).
 
-```mermaid
-flowchart LR
-    LB["Nginx"] --> W1["Worker 1 (L1 + Pool 10+10)"]
-    LB --> W2["Worker 2 (L1 + Pool 10+10)"]
-    LB --> W3["Worker 3 (L1 + Pool 10+10)"]
-    LB --> W4["Worker 4 (L1 + Pool 10+10)"]
-    W1 & W2 & W3 & W4 --> Shared["Shared Redis Cache/PubSub + Redis Streams + PgBouncer"]
-    W1 & W2 & W3 & W4 --> MP["PROMETHEUS_MULTIPROC_DIR (/metrics)"]
-```
+---
 
-## 4. Folder Structure
+## 13. Performance Optimization Experiments
 
-- `backend/app/` — layered FastAPI app (`api/routes`, `api/dependencies`, `core`, `db`, `models`, `schemas`, `repositories`, `services`, `cache`, `middleware`, `workers`, `utils`, `monitoring`).
-- `backend/alembic/versions/` — non-destructive migrations `0001` → `0004`.
-- `backend/tests/` — `unit/`, `integration/` (incl. durability & error paths), `concurrency/`, `security/`, `performance/`.
-- `docs/` — `architecture.md`, `system_design.md`, `database_design.md`, `caching_strategy.md`, `analytics_reliability.md`, `security_review.md`, `performance_analysis.md`, `deployment_guide.md`.
-- `monitoring/` — `prometheus.yml`, `alerts.yml`, `grafana/dashboards/url_shortener.json`.
-- `pgbouncer/` — `pgbouncer.ini`.
-- `benchmark_audit/` — preserved independent baseline audit & historical evidence.
-- `benchmark_reports/` — `baseline/`, `optimized/`, `postgres_redis/` (blocker status), `sustained_tests/`, `charts/`, `results.csv`, `comparison.md`.
-- `.github/workflows/ci.yml` — lint, SQLite & PostgreSQL 16 migration checks, unit/security/integration tests, real Postgres 16 + Redis 7 service-container smoke test.
-- `docker-compose.yml` & `nginx/nginx.conf` — full local production-style stack.
+See [PERFORMANCE_ENGINEERING_GUIDE.md](PERFORMANCE_ENGINEERING_GUIDE.md):
+- **Fast-path ASGI middleware:** Reduced hot redirect overhead from ~944 to `~43.2` Python calls/req.
+- **Exp 1 + Exp 4 (Outbox Core `INSERT` + pre-compiled `bindparam`):** Cut Python calls **`-27.6%`** (`603K → 437K` / 300 events), lifted `c=250` throughput **`2.91×`** (`197.7 → 575.7 accept/s`), and reduced `p95` **`-68.0%`** (`1,133.9 → 363.4 ms`).
+- **Exp 2 (Breakdown LRU+TTL `10 s` + singleflight):** Turned `mixed_c250` from auto-stopped `FAIL` (`183.5 RPS`) to **`PASS 569.8 RPS` (`+210.5%`)**, cutting breakdown `p50` `6,400 → 27 ms` (`-99.6%`).
+- **Exp 3 (`X-API-Key` Core `JOIN`):** Preserved 100% instant revocation (`c=50` med `121.5 RPS`).
 
-## 5. Quick Start & Verification
+---
 
-```powershell
-# Local dev (SQLite WAL + memory://)
-cd backend
-.\.venv\Scripts\activate
-pip install -r requirements-dev.txt
-alembic upgrade head
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --backlog 4096
+## 14. Benchmark Methodology & 15. Verified Benchmark Results
 
-# Tests & lint (latest verified: ruff clean, 47/47 passed, 80.30% coverage)
-ruff check app tests loadtest
-pytest -v
+Chart: [`benchmark_reports/phase13_portfolio/diagrams/verified_benchmarks_summary.svg`](benchmark_reports/phase13_portfolio/diagrams/verified_benchmarks_summary.svg)
 
-# Docker Compose (requires Docker Desktop / Linux — PostgreSQL 16 + PgBouncer + Redis 7 + workers + Nginx + Prometheus + Grafana)
-docker compose up --build -d
-```
+| Workload *(SQLite WAL + `memory://`, Win 11 ARM64)* | Concurrency | RPS / Rate | `p95` | Errors | Notes |
+|---|---:|---:|---:|---:|---|
+| Hot L1 Redirect (`asyncio` TCP, `1w`) | `100` | **`9,467.6`** | `14.24 ms` | `0.0%` | 3-trial median, 0 DB SELECTs |
+| Hot L1 Redirect (`asyncio` TCP, `1w`) | `1,000` | **`4,707.8`** | `399.58 ms` | `0.0%` | Sustainable (`p95 < 500 ms`) |
+| Hot L1 Redirect (`asyncio` TCP, `2p`) | `1,000` | **`8,707.3`** | `173.50 ms` | `0.0%` | `memory://` per-process caveat |
+| Hot L1 Redirect (`asyncio` TCP, `1w`) | `5,000` | `4,488.3` | `428.18 ms` | `38.61%` | Saturated (`1,139/5,000` sockets) |
+| Cold-cache 1-key stampede (barrier) | `100–1,000` | `2,983–6,504` | `26–92 ms` | `0.0%` | **`1` DB `SELECT` at every tier** |
+| Bulk-100 Link Creation | `1` | **`3,474.2 links/s`** | `30.11 ms` | `0.0%` | `0.03` queries/link, `0` dupes |
+| Locust `anonymous` (`gevent` cap) | `100` | `1,788.5` | `49.0 ms` | `0.0%` | `85–91%` **gen CPU** (`41.5%` server) |
+| Locust `mixed` (`106K` events, after Exp 2) | `250` | **`569.8`** | `110 ms` *(redir)* | `0.0%` | `+210.5%` vs `183.5` `FAIL` baseline |
+| Durable Outbox Hard-Kill Recovery | — | `500/500` | — | `0.0%` | Recovered in fresh OS process |
+| `5m` Sustained (`memory` backend) | `50` | `1,454–1,529` | `28.3–35.9 ms` | `0.0%` | `WARNING`: RSS `160→318 MB` (mmap) |
 
-## 6. Verified Benchmark Highlights (Suite A — SQLite WAL + `memory://` Fallback)
+---
 
-> Real **PostgreSQL 16 + Redis 7** runtime benchmarks are **NOT executed on this host** (Docker/PostgreSQL/Redis are not installed). Full raw logs, window-variance disclosures, and charts are in [benchmark_reports/comparison.md](file:///C:/Users/karth/.gemini/antigravity/scratch/url-shortener-main/benchmark_reports/comparison.md).
+## 16. Infrastructure Limitations
 
-- **100K Durable Reconciliation:** `streams` (emulated) **`73,603/s` ingest, `15,836/s` drain**; `outbox` **`30,176/s` ingest, `12,825/s` drain** — `100,000` clicks / `100,000` events / `100,000` rollups, **`0` unexplained loss, `balanced=True`**.
-- **180s Sustained Soak (`c=200`, `raw_sample=1.0`):** `0` silent drops (baseline dropped `29,464`), `2.5×` faster live drain (`~1,720 → ~4,334 events/s`), exact 3-way DB consistency (`910,164 == 910,164 == 910,164`).
-- **Same-Window Weak-Workload Gains (`L1=10K`):** Cold Zipf 10K **`+37.4%`** (`882.7 → 1,212.9 RPS`), Uniform Random 100K **`+29.0%`** (`294.1 → 379.5 RPS`, `p95 1,579.7 → 1,307.0 ms`).
-- **Cold-Cache Stampede (`c=200` barrier):** `2` DB `SELECT`s, `199` coalesced waiters, `200/200` valid `307` redirects.
+- Live PostgreSQL 16, Redis 7, PgBouncer, Nginx, distributed Locust (`100–10,000` VUs), and `15m`/`30m`/`60m` soaks are **`BLOCKED`** on the current Windows 11 Home ARM64 machine (no WSL2/Docker installed; `4.12 GB` free RAM at probe).
+- Raw `asyncio` benchmarks ran single-host; separate load-generator VMs are required for `2,500–10,000` VUs.
 
-## 7. Known Limitations
+---
 
-- Docker, WSL2, PostgreSQL, Redis, Nginx, and `k6` are absent on the current workstation; Suite B runs in CI (`.github/workflows/ci.yml`) or once Docker Desktop is installed.
-- `git` is not installed locally (no git branch created on disk).
-- Windows `uvicorn --workers > 1` hits `SelectorEventLoop` 512 FD/worker limits; Linux containers use `epoll`.
-- Custom-domain ownership verification uses a constant-time token check; add live DNS TXT lookup (`dnspython`) before public multi-tenant launch.
-- Country analytics reads only a configured trusted proxy header (`TRUSTED_GEO_COUNTRY_HEADER`); offline GeoIP DB integration is a future enhancement.
+## 17. Installation, 18. API Docs & 19. Testing Instructions
+
+- Setup, Docker Compose, migrations, Locust, fault injection, cleanup: [REPRODUCIBILITY_GUIDE.md](REPRODUCIBILITY_GUIDE.md)
+- Complete endpoint reference (`/api` & `/api/v1`): [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
+- Verified test suite: **`86 passed` (`87.46%` coverage)** in `backend/`, **`8 passed`** in `loadtest/locust/tests/`, Ruff clean, CI + dedicated PG16/Redis 7 workflow (`.github/workflows/integration-postgres-redis.yml`).
+- Portfolio extras: [FINAL_PROJECT_AUDIT.md](FINAL_PROJECT_AUDIT.md), [RESUME_VARIANTS.md](RESUME_VARIANTS.md), [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md), [PRODUCTION_READINESS_CHECKLIST.md](PRODUCTION_READINESS_CHECKLIST.md).
+
+---
+
+## 20. Future Improvements
+
+1. Execute `run_real_infra_validation.sh` on real PostgreSQL 16 + dual Redis 7 + PgBouncer + Nginx (WSL2/Docker or Linux VM) and publish live `EXPLAIN (ANALYZE, BUFFERS)` + `SHOW POOLS;` results.
+2. Promote `AnalyticsService.get_breakdown()` TTL cache to Redis L2 for cross-replica consistency.
+3. Wrap `receive()` in `BodySizeLimitASGIMiddleware` for chunked transfer protection without Nginx.
+4. Share the request-scoped `AsyncSession` in `X-API-Key` authentication (keeping instant revocation) and add live DNS TXT verification for custom domains.

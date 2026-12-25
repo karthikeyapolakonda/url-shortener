@@ -69,7 +69,7 @@ async def get_breakdown(
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> AnalyticsBreakdownOut:
     enforce_api_key_scope(request, "analytics:read")
-    data = await service.repo.get_breakdown(
+    data = await service.get_breakdown(
         current_user.id,
         short_code=short_code,
         start=start,

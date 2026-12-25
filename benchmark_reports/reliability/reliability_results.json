@@ -1,0 +1,172 @@
+{
+  "metadata": {
+    "captured_at_utc": "2026-12-25T04:32:10.187398+00:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "ARM64",
+    "cpu_physical_cores": 8,
+    "cpu_logical_cores": 8,
+    "ram_total_gb": 15.61,
+    "ram_free_start_gb": 3.77,
+    "python_version": "3.12.10",
+    "fastapi_version": "0.168.3",
+    "uvicorn_version": "0.58.0",
+    "sqlalchemy_version": "2.1.10",
+    "redis_py_version": "8.2.1",
+    "locust_version": "2.48.0",
+    "gevent_version": "26.9.0",
+    "psutil_version": "7.2.2",
+    "windows_dynamic_tcp_ports": "Protocol tcp Dynamic Port Range | --------------------------------- | Start Port      : 49152 | Number of Ports : 16384",
+    "database_engine": "SQLite 3 (WAL mode, temp disk file)",
+    "redis_implementation": "memory:// in-process emulation (NOT Redis 7)",
+    "shared_load_generator_host": true,
+    "real_postgres_available": false,
+    "real_redis_available": false,
+    "note": "All measurements in this suite run on a single host with SQLite WAL + memory:// Redis. Do NOT report these as PostgreSQL 16, Redis 7, PgBouncer, or distributed-cluster benchmarks."
+  },
+  "sqlite_explain_plans": {
+    "redirect_lookup_by_short_code": [
+      "3|0|39|SEARCH links USING INDEX ix_links_short_code (short_code=?)"
+    ],
+    "list_links_offset": [
+      "8|0|60|SEARCH links USING INDEX ix_links_owner_created_at (owner_id=?)"
+    ],
+    "list_links_keyset": [
+      "5|0|49|SEARCH links USING INDEX ix_links_owner_created_at (owner_id=? AND created_at<?)"
+    ],
+    "popular_links": [
+      "5|0|60|SEARCH links USING INDEX ix_links_owner_clicks (owner_id=?)"
+    ],
+    "overview_agg": [
+      "3|0|51|SEARCH links USING COVERING INDEX ix_links_owner_clicks (owner_id=?)"
+    ],
+    "timeseries_rollup": [
+      "9|0|51|SEARCH l USING COVERING INDEX ix_links_owner_active (owner_id=?)",
+      "13|0|62|SEARCH cr USING INDEX sqlite_autoindex_click_rollups_1 (link_id=?)",
+      "18|0|0|USE TEMP B-TREE FOR GROUP BY"
+    ],
+    "breakdown_dim_scan": [
+      "10|0|51|SEARCH l USING COVERING INDEX ix_links_owner_active (owner_id=?)",
+      "14|0|60|SEARCH ce USING INDEX ix_click_events_link_occurred_at (link_id=?)",
+      "19|0|0|USE TEMP B-TREE FOR GROUP BY",
+      "65|0|0|USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "outbox_claim_pending": [
+      "5|0|50|SEARCH analytics_outbox USING INDEX ix_analytics_outbox_status_retry (status=? AND next_retry_at<?)",
+      "22|0|0|USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "api_key_join_lookup": [
+      "4|0|46|SEARCH ak USING INDEX sqlite_autoindex_api_keys_1 (key_hash=?)",
+      "9|0|45|SEARCH u USING INTEGER PRIMARY KEY (rowid=?)"
+    ],
+    "expiration_sweep": [
+      "4|0|48|SEARCH links USING INDEX ix_links_is_active_expires_at (is_active=? AND expires_at>? AND expires_at<?)"
+    ]
+  },
+  "outbox_hard_kill_recovery": {
+    "accepted_307": 500,
+    "pending_after_hard_kill": 500,
+    "clicks_after_hard_kill": 0,
+    "flushed_by_new_process": 500,
+    "clicks_after_recovery": 500,
+    "raw_events_after_recovery": 500,
+    "pending_after_recovery": 0,
+    "status": "PASS"
+  },
+  "graceful_shutdown_memory_drain": {
+    "accepted": 150,
+    "flushed": 150,
+    "in_flight_after_stop": 0,
+    "clicks": 150,
+    "raw": 150,
+    "status": "PASS"
+  },
+  "redis_unavailable_fail_open": {
+    "live_status": 200,
+    "ready_status_when_redis_down": 503,
+    "ready_checks": {
+      "database": "ok",
+      "read_replica": "primary",
+      "redis": "error",
+      "redis_cache": "error",
+      "redis_streams": "not_used",
+      "analytics": "ok",
+      "expiration_worker": "ok"
+    },
+    "redirect_statuses_fail_open": [
+      307,
+      307,
+      307,
+      307,
+      307
+    ],
+    "circuit_breaker_state": "open",
+    "status": "PASS"
+  },
+  "exp3_api_key_core_reads": [
+    {
+      "concurrency": 50,
+      "requests": 1000,
+      "statuses": {
+        "200": 1000
+      },
+      "rps": 89.8,
+      "p50_ms": 366.44,
+      "p95_ms": 1513.92,
+      "p99_ms": 2281.8,
+      "server_cpu_pct": 59.0,
+      "server_rss_mb": 98.3
+    },
+    {
+      "concurrency": 100,
+      "requests": 1000,
+      "statuses": {
+        "200": 1000
+      },
+      "rps": 91.0,
+      "p50_ms": 747.24,
+      "p95_ms": 3068.86,
+      "p99_ms": 4271.03,
+      "server_cpu_pct": 52.2,
+      "server_rss_mb": 100.4
+    }
+  ],
+  "exp4_outbox_precompiled": [
+    {
+      "concurrency": 50,
+      "accept_rps": 256.1,
+      "p50_ms": 102.81,
+      "p95_ms": 231.86,
+      "p99_ms": 1639.2,
+      "server_cpu_pct": 60.9
+    },
+    {
+      "concurrency": 100,
+      "accept_rps": 471.0,
+      "p50_ms": 77.84,
+      "p95_ms": 125.26,
+      "p99_ms": 294.82,
+      "server_cpu_pct": 59.4
+    },
+    {
+      "concurrency": 250,
+      "accept_rps": 575.7,
+      "p50_ms": 232.32,
+      "p95_ms": 363.42,
+      "p99_ms": 656.78,
+      "server_cpu_pct": 58.9
+    }
+  ],
+  "exp4_outbox_profile": {
+    "calls": 300,
+    "total_calls": 436835,
+    "total_tt_ms": 779.85,
+    "top_tottime": "         436835 function calls (416475 primitive calls) in 0.780 seconds\n\n   Ordered by: internal time\n   List reduced from 292 to 12 due to restriction <12>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n     6300    0.083    0.000    0.245    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\windows_events.py:761(_poll)\n  6299/15    0.049    0.000    0.004    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\base_events.py:1922(_run_once)\n     2700    0.047    0.000    0.047    0.000 {method 'send' of '_socket.socket' objects}\n     9000    0.041    0.000    0.041    0.000 {built-in method _overlapped.GetQueuedCompletionStatus}\n6300/1500    0.040    0.000    0.206    0.000 {method 'switch' of 'greenlet.greenlet' objects}\n     9300    0.033    0.000    1.084    0.000 {method 'run' of '_contextvars.Context' objects}\n     2699    0.019    0.000    0.019    0.000 {method 'get' of '_queue.SimpleQueue' objects}\n  9299/23    0.018    0.000    0.002    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\events.py:86(_run)\n     9300    0.016    0.000    0.033    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\base_events.py:818(_call_soon)\n     4200    0.013    0.000    0.431    0.000 C:\\Users\\karth\\.gemini\\antigravity\\scratch\\url-shortener-main\\backend\\.venv\\Lib\\site-packages\\sqlalchemy\\util\\concurrency.py:177(greenlet_spawn)\n     2700    0.012    0.000    0.012    0.000 {method 'WSARecv' of '_overlapped.Overlapped' objects}\n     9300    0.011    0.000    0.014    0.000 C:\\Users\\karth\\AppData\\Local\\Programs\\Python\\Python312-arm64\\Lib\\asyncio\\events.py:36(__init__)\n\n\n"
+  },
+  "edge_cases_locust": {},
+  "blocked_real_infra_fault_tests": {
+    "postgres_16_restart_and_failover": "BLOCKED (no docker/wsl/postgres)",
+    "redis_7_restart_aof_recovery": "BLOCKED (no docker/wsl/redis-server)",
+    "pgbouncer_pool_exhaustion": "BLOCKED (no docker/wsl/pgbouncer)",
+    "nginx_upstream_failure_handling": "BLOCKED (no docker/wsl/nginx)"
+  }
+}

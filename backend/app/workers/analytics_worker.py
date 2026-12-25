@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import signal
+from contextlib import suppress
 
 import structlog
 
@@ -42,6 +43,8 @@ async def run_worker() -> None:
             try:
                 if settings.analytics_backend == "streams":
                     processed = await analytics_buffer.process_streams_once()
+                    with suppress(Exception):
+                        processed += await analytics_buffer.drain_outbox_fallback_once()
                     if processed == 0:
                         await asyncio.wait_for(
                             stop_event.wait(),
@@ -64,6 +67,9 @@ async def run_worker() -> None:
                 continue
             except Exception as exc:
                 logger.warning("analytics_worker.iteration_failed", error_type=type(exc).__name__)
+                if settings.analytics_backend == "streams":
+                    with suppress(Exception):
+                        await analytics_buffer.drain_outbox_fallback_once(force=True)
                 await asyncio.sleep(0.25)
     finally:
         await analytics_buffer.flush_all()

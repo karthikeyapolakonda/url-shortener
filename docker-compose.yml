@@ -3,6 +3,7 @@ x-analytics-worker: &analytics-worker-base
     context: ./backend
   environment: &analytics-worker-env
     ENVIRONMENT: production
+    STRICT_INFRA_MODE: "true"
     DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:5432/url_shortener
     DB_USE_PGBOUNCER: "true"
     DB_USE_NULL_POOL: "true"
@@ -149,6 +150,7 @@ services:
       - ./backend/.env.example
     environment:
       ENVIRONMENT: production
+      STRICT_INFRA_MODE: "true"
       # Routed through PgBouncer transaction pool with asyncpg statement caches disabled and NullPool enabled
       DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:5432/url_shortener
       READ_DATABASE_URL: ${READ_DATABASE_URL:-}
@@ -222,6 +224,7 @@ services:
       context: ./backend
     environment:
       ENVIRONMENT: production
+      STRICT_INFRA_MODE: "true"
       DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:5432/url_shortener
       DB_USE_PGBOUNCER: "true"
       DB_USE_NULL_POOL: "true"
@@ -257,6 +260,11 @@ services:
       - "8000:80"
     depends_on:
       - api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health/live || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.17.1

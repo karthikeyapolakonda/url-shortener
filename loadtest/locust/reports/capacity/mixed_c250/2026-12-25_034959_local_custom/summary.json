@@ -1,0 +1,217 @@
+{
+  "verdict": "FAIL",
+  "threshold_notes": [
+    "Run terminated early by automatic safety stop condition.",
+    "Redirect p95 4300.0 ms > target 500.0 ms.",
+    "Redirect p99 5984.5 ms > target 1000.0 ms."
+  ],
+  "environment": "local",
+  "target_host": "http://127.0.0.1:54692",
+  "profile": "custom",
+  "workload": "mixed",
+  "user_classes": [
+    "MixedTrafficUser"
+  ],
+  "users": 250,
+  "spawn_rate": 50.0,
+  "configured_duration_seconds": 25,
+  "actual_duration_seconds": 22.2,
+  "started_at": "2026-12-25T03:49:59.155748+00:00",
+  "finished_at": "2026-12-25T03:50:21.366488+00:00",
+  "overall": {
+    "total_requests": 4074,
+    "successful_requests": 4074,
+    "failed_requests": 0,
+    "failure_rate_pct": 0.0,
+    "rps": 183.49,
+    "avg_ms": 617.63,
+    "median_ms": 6400.0,
+    "p50_ms": 6400.0,
+    "p90_ms": 9500.0,
+    "p95_ms": 9600.0,
+    "p99_ms": 9756.29,
+    "max_ms": 9756.29,
+    "redirect_p95_ms": 4300.0,
+    "redirect_p99_ms": 5984.49
+  },
+  "http_status_distribution": {
+    "200": 636,
+    "201": 322,
+    "307": 3116
+  },
+  "http_5xx_count": 0,
+  "connection_errors": 0,
+  "top_errors": {},
+  "auto_stop": {
+    "triggered": true,
+    "reason": "p95 latency 3100.0 ms exceeded emergency threshold 2500.0 ms"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "name": "GET /api/analytics/breakdown",
+      "requests": 27,
+      "failures": 0,
+      "rps": 1.42,
+      "avg_ms": 6247.48,
+      "median_ms": 6400.0,
+      "p50_ms": 6400.0,
+      "p90_ms": 9500.0,
+      "p95_ms": 9600.0,
+      "p99_ms": 9756.29,
+      "max_ms": 9756.29
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/analytics/popular",
+      "requests": 43,
+      "failures": 0,
+      "rps": 2.26,
+      "avg_ms": 1721.71,
+      "median_ms": 1100.0,
+      "p50_ms": 1100.0,
+      "p90_ms": 3800.0,
+      "p95_ms": 3800.0,
+      "p99_ms": 4453.69,
+      "max_ms": 4453.69
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/analytics/summary",
+      "requests": 55,
+      "failures": 0,
+      "rps": 2.89,
+      "avg_ms": 1818.11,
+      "median_ms": 940.0,
+      "p50_ms": 940.0,
+      "p90_ms": 4800.0,
+      "p95_ms": 6000.0,
+      "p99_ms": 7400.0,
+      "max_ms": 7412.36
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/analytics/timeseries",
+      "requests": 44,
+      "failures": 0,
+      "rps": 2.32,
+      "avg_ms": 1615.89,
+      "median_ms": 690.0,
+      "p50_ms": 690.0,
+      "p90_ms": 4700.0,
+      "p95_ms": 6200.0,
+      "p99_ms": 8200.0,
+      "max_ms": 8239.17
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/links",
+      "requests": 374,
+      "failures": 0,
+      "rps": 19.68,
+      "avg_ms": 1483.4,
+      "median_ms": 890.0,
+      "p50_ms": 890.0,
+      "p90_ms": 3800.0,
+      "p95_ms": 4700.0,
+      "p99_ms": 6200.0,
+      "max_ms": 8536.62
+    },
+    {
+      "method": "GET",
+      "name": "GET /{short_code} [mixed]",
+      "requests": 3116,
+      "failures": 0,
+      "rps": 163.97,
+      "avg_ms": 264.5,
+      "median_ms": 140.0,
+      "p50_ms": 140.0,
+      "p90_ms": 540.0,
+      "p95_ms": 900.0,
+      "p99_ms": 2800.0,
+      "max_ms": 2839.71
+    },
+    {
+      "method": "PATCH",
+      "name": "PATCH /api/links/{short_code}",
+      "requests": 93,
+      "failures": 0,
+      "rps": 4.89,
+      "avg_ms": 1473.52,
+      "median_ms": 1000.0,
+      "p50_ms": 1000.0,
+      "p90_ms": 3400.0,
+      "p95_ms": 4300.0,
+      "p99_ms": 5984.49,
+      "max_ms": 5984.49
+    },
+    {
+      "method": "POST",
+      "name": "POST /api/links",
+      "requests": 290,
+      "failures": 0,
+      "rps": 15.26,
+      "avg_ms": 1875.82,
+      "median_ms": 1300.0,
+      "p50_ms": 1300.0,
+      "p90_ms": 3900.0,
+      "p95_ms": 4800.0,
+      "p99_ms": 6500.0,
+      "max_ms": 7386.63
+    },
+    {
+      "method": "POST",
+      "name": "POST /api/links/bulk",
+      "requests": 32,
+      "failures": 0,
+      "rps": 1.68,
+      "avg_ms": 1325.76,
+      "median_ms": 830.0,
+      "p50_ms": 830.0,
+      "p90_ms": 3300.0,
+      "p95_ms": 3800.0,
+      "p99_ms": 6000.0,
+      "max_ms": 6018.24
+    }
+  ],
+  "resource_metrics": {
+    "backend_cpu_pct": "NOT AVAILABLE",
+    "backend_memory_mb": "NOT AVAILABLE",
+    "load_generator_cpu_pct": 33.2,
+    "load_generator_rss_mb": 81.1,
+    "postgres_pool": {
+      "size": 5,
+      "checked_out": 14,
+      "overflow": 10
+    },
+    "db_pool_wait_ms": "NOT AVAILABLE",
+    "redis_cache": {
+      "mode": "memory",
+      "circuit_breaker_state": "closed"
+    },
+    "redis_streams": {
+      "mode": "memory",
+      "circuit_breaker_state": "closed"
+    },
+    "analytics_backlog": {
+      "backend": "memory",
+      "queue_depth": 0,
+      "enqueued_total": 113861,
+      "flushed_total": 113756,
+      "rejected_total": 0,
+      "dead_lettered_total": 0
+    },
+    "cache_l1_entries": 3306,
+    "cache_l1_hit_rate": 0.95
+  },
+  "cleanup": {
+    "requested": 450,
+    "deleted": 450,
+    "failed_batches": 0
+  },
+  "limitations": [
+    "HTTP load measurements reflect network + edge + app latency; they do not prove DB transaction safety.",
+    "Analytics durability / crash recovery require infrastructure-level tests (not HTTP response codes alone).",
+    "Unavailable host-level metrics (CPU, RAM, PG wait time) are labeled NOT AVAILABLE."
+  ]
+}
